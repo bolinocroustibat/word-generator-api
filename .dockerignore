@@ -1,1 +1,32 @@
+# Version control and CI
+.git
+.gitignore
+.github
+.pre-commit-config.yaml
+
+# Secrets: never in the image, Compose passes the variables
+**/.env*
+
+# Local environment and caches
+.venv
+.python-version
+**/__pycache__
+**/*.py[cod]
+**/.ruff_cache
+**/.ty_cache
+**/*.egg-info
+
+# Docker
+.dockerignore
+Dockerfile
+docker-compose.yml
+
+# IDE / OS
+.vscode
+.idea
+.cursor
+**/.DS_Store
+*.log
+
+# Source data, not read by the app
 fr/data/DEM.json
