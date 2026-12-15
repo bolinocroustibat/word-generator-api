@@ -43,5 +43,9 @@ RUN apt-get update && \
 # EXPOSE documents which port the application uses (purely informational)
 EXPOSE 8000
 
+# App version and Sentry release, set by CI from the git tag
+ARG APP_VERSION
+ENV APP_VERSION=${APP_VERSION}
+
 # Start the application using gunicorn
 CMD uv run gunicorn --workers 1 --worker-class uvicorn.workers.UvicornWorker --max-requests 1000 --max-requests-jitter 50 api:app --bind 0.0.0.0:8000
