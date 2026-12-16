@@ -45,7 +45,13 @@ if ENVIRONMENT not in ["local", "test"]:
         # of transactions for performance monitoring.
         # Sentry recommend adjusting this value in production,
         traces_sample_rate=1.0,
-        profiles_sample_rate=1.0,
+        # Sentry 3 collects personal data by default: collect no more than version 2 did
+        data_collection={
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "http_headers": {"request": {"mode": "denylist", "terms": ["forwarded", "real-ip"]}},
+            "database_query_data": False,
+        },
     )
 
 
