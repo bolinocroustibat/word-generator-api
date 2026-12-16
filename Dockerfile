@@ -1,5 +1,5 @@
 # Use official uv image with Python 3.12 with uv preinstalled
-# (alpine is smaller, but longer to build and less compatible with setuptools-scm)
+# (alpine is smaller, but longer to build and less compatible)
 # https://docs.astral.sh/uv/guides/integration/docker/
 FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim
 
@@ -45,8 +45,8 @@ RUN apt-get update && \
 # EXPOSE documents which port the application uses (purely informational)
 EXPOSE 8000
 
-# App version and Sentry release, set by CI from the git tag
-ARG APP_VERSION
+# App version, set by CI from the git tag
+ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 
 # Start the application using gunicorn
