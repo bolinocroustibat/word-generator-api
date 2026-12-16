@@ -1,7 +1,7 @@
 from asyncio import run as aiorun
 
 import typer
-from asyncpg.exceptions import IntegrityConstraintViolationError
+from tortoise.exceptions import IntegrityError
 
 from common.db import prepare_db
 from models import Language, RealWord
@@ -27,12 +27,11 @@ def clean(lang: str) -> None:
                 i += 1
                 typer.secho(f'"{entry.string}" have .ADV in string, fixing...', fg="cyan")
                 replacement = entry.string.replace(".ADV", "")
+                entry.string = replacement
+                entry.type = "adverb"
                 try:
-                    await entry.update(
-                        string=replacement,
-                        type="adverb",
-                    )
-                except IntegrityConstraintViolationError:  # not sure
+                    await entry.save(update_fields=["string", "type"])
+                except IntegrityError:
                     existing = await RealWord.filter(language=language, string=replacement)
                     typer.secho(
                         f'Cannot replace there are already {len(existing)} "{entry.string}" in the DB!',
@@ -46,10 +45,7 @@ def clean(lang: str) -> None:
                             if entry.complex is True and w.complex is False:
                                 await w.delete()
                                 typer.secho("duplicate complex deleted.", fg="red")
-                    await entry.update(
-                        string=replacement,
-                        type="adverb",
-                    )
+                    await entry.save(update_fields=["string", "type"])
                 typer.secho("Done.")
             else:
                 continue

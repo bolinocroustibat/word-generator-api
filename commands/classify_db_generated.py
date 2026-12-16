@@ -28,10 +28,8 @@ def classify(lang: str) -> None:
             for j, entry in enumerate(generated_words):
                 word_classes: dict = classify_en(word=entry.string)
                 try:
-                    await entry.update(
-                        type=word_classes["type"],
-                        number=word_classes["number"],
-                        tense=word_classes["tense"],
+                    await entry.update_from_dict(word_classes).save(
+                        update_fields=list(word_classes)
                     )
                 except Exception as e:
                     typer.secho(f"{entry.string}", fg="red")
@@ -44,12 +42,8 @@ def classify(lang: str) -> None:
             for j, entry in enumerate(generated_words):
                 word_classes: dict = classify_fr(word=entry.string)
                 try:
-                    await entry.update(
-                        type=word_classes["type"],
-                        number=word_classes["number"],
-                        gender=word_classes["gender"],
-                        tense=word_classes["tense"],
-                        conjug=word_classes["conjug"],
+                    await entry.update_from_dict(word_classes).save(
+                        update_fields=list(word_classes)
                     )
                 except Exception as e:
                     typer.secho(f"{entry.string}", fg="red")

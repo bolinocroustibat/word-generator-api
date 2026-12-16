@@ -15,6 +15,8 @@ load_dotenv()
 
 async def _send_tweet(lang: str, dry_run: bool = False) -> None:
     SENTRY_DSN = os.getenv("SENTRY_DSN")
+    if not SENTRY_DSN:
+        raise RuntimeError("SENTRY_DSN is not set")
     SENTRY_HEADERS = {
         "Authorization": "DSN " + SENTRY_DSN,
         "Content-Type": "application/json",

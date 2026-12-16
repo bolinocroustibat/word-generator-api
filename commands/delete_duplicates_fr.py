@@ -21,18 +21,18 @@ def delete_duplicates_fr() -> None:
             if len(similar_entries) > 1:
                 for s in similar_entries:
                     if s.id != e.id:
-                        try:
-                            if s.gender != e.gender:
-                                s.update(gender=None)
-                                e.update(gender=None)
-                        except Exception as e:
-                            pass
+                        if s.gender != e.gender:
+                            s.gender = None
+                            e.gender = None
+                            await s.save(update_fields=["gender"])
+                            await e.save(update_fields=["gender"])
                         if s.complex is True and e.complex is False:
                             print(f"1. Deleting {s.string} (id {s.id})\n")
                             await s.delete()
                         elif s.complex is False and e.complex is True:
                             print(f"2. Deleting {e.string} (id {e.id})\n")
                             await e.delete()
+                            break
                         else:
                             if s.id > e.id:
                                 print(f"3. Deleting {s.string} (id {s.id})\n")
@@ -40,6 +40,7 @@ def delete_duplicates_fr() -> None:
                             else:
                                 print(f"4. Deleting {e.string} (id {e.id})\n")
                                 await e.delete()
+                                break
 
     aiorun(_main())
 
