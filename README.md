@@ -174,6 +174,21 @@ docker compose exec api python -m commands.build_proba_file en
 python3 -m commands.build_proba_file en
 ```
 
+## Publish the French words on data.gouv.fr
+
+The command reads the French words and definitions from the database (no IP, id or date is published). Set `DATAGOUV_API_KEY` in `.env`, then:
+
+```bash
+# Only build export/mots-inventes-fr.csv
+uv run python -m commands.publish_datagouv --dry-run
+
+# Replace the file of the published dataset
+uv run python -m commands.publish_datagouv --dataset-id 6b25895ca77bddb190842063
+
+# Create a new dataset on www.data.gouv.fr
+uv run python -m commands.publish_datagouv
+```
+
 ## Usefuls resources
 
 http://www.nurykabe.com/dump/text/lists/

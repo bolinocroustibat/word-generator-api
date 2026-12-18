@@ -142,3 +142,6 @@ dmypy.json
 # Direnv
 .direnv/
 .envrc
+
+# Database exports and files built for data.gouv.fr
+export/

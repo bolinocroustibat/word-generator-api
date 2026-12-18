@@ -262,6 +262,18 @@ wheels = [
 ]
 
 [[package]]
+name = "datagouv-client"
+version = "0.6.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "niquests" },
+    { name = "tenacity" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/ac/f41e23ad0a392caa178cc47d20406ba965ef6b30132d0742caaddef8adc9/datagouv_client-0.6.0-py3-none-any.whl", hash = "sha256:26f2c21a1419ca7472295ef029cf1936e272c40757de714b146751f479d8a235", size = 23511, upload-time = "2026-12-10T13:32:58.264Z" },
+]
+
+[[package]]
 name = "defusedxml"
 version = "0.7.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1184,6 +1196,15 @@ wheels = [
 ]
 
 [[package]]
+name = "tenacity"
+version = "9.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/9e/497c1c8ebe5a5b5d1d4a7511aea22c0bb1a97e3170d98abdef0e1b34265a/tenacity-9.2.1.tar.gz", hash = "sha256:a606b5c808d0cded4a359d5b9932d867ff2a6a6b64d37350260fd01bbdf83839", size = 58261, upload-time = "2026-10-07T12:13:01.633Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d6/26/1ff2b0721ac66a3ec5b1402b333110b352ab0a8724052ac279a7b82d40c4/tenacity-9.2.1-py3-none-any.whl", hash = "sha256:9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e", size = 32310, upload-time = "2026-10-07T12:13:00.102Z" },
+]
+
+[[package]]
 name = "thinc"
 version = "10.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1418,6 +1439,7 @@ version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "asyncpg" },
+    { name = "datagouv-client" },
     { name = "fastapi" },
     { name = "gunicorn" },
     { name = "niquests" },
@@ -1444,6 +1466,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "asyncpg", specifier = ">=0.27.0" },
+    { name = "datagouv-client", specifier = ">=0.6.0" },
     { name = "fastapi", specifier = ">=0.93.0,<1.0.0" },
     { name = "gunicorn", specifier = ">=23.0.0" },
     { name = "niquests", specifier = ">=3.0.0" },
