@@ -2,7 +2,7 @@ from fr.generate_definition import generate_definition_fr
 
 TRANSLATIONS_FR = {
     "adjective": "adjectif",
-    "adv": "adverbe",
+    "adverb": "adverbe",
     "verb": "verbe",
     "noun": "nom",
     "f": "féminin",
