@@ -211,6 +211,12 @@ curl -O https://kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz
 uv run python -m commands.import_wiktionary_fr raw-wiktextract-data.jsonl.gz
 ```
 
+To generate French definitions in bulk, each with an existing generated word (preferably one without a definition yet):
+
+```bash
+uv run python -m commands.batch_generate_definitions --number 5000
+```
+
 ## Publish the French words on data.gouv.fr
 
 The command reads the French words and definitions from the database (no IP, id or date is published). Set `DATAGOUV_API_KEY` in `.env`, then:
