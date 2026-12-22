@@ -4,7 +4,7 @@ from pathlib import Path
 
 import sentry_sdk
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
@@ -35,6 +35,8 @@ VERSION: str = os.getenv("APP_VERSION", "dev")
 ENVIRONMENT = os.getenv("ENVIRONMENT", "local")
 SENTRY_DSN = os.getenv("SENTRY_DSN")
 ALLOW_ORIGINS = os.getenv("ALLOW_ORIGINS", "http://localhost").split(",")
+# Longer texts take spaCy too long and block the worker
+ALTER_TEXT_MAX_LENGTH = 2000
 
 if ENVIRONMENT not in ["local", "test"]:
     sentry_sdk.init(
@@ -181,7 +183,12 @@ async def get_random_definition_from_db(request: Request, lang: str) -> dict[str
 
 @app.get("/{lang}/alter", tags=["alter"])
 @limiter.limit("6/minute")
-async def alter_text(request: Request, lang: str, text: str, percentage: float | None = 0.4) -> str:
+async def alter_text(
+    request: Request,
+    lang: str,
+    text: str = Query(max_length=ALTER_TEXT_MAX_LENGTH),
+    percentage: float | None = 0.4,
+) -> str:
     """
     Alter a text with random non existing words.
     """
