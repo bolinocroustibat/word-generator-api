@@ -35,6 +35,9 @@ VERSION: str = os.getenv("APP_VERSION", "dev")
 ENVIRONMENT = os.getenv("ENVIRONMENT", "local")
 SENTRY_DSN = os.getenv("SENTRY_DSN")
 ALLOW_ORIGINS = os.getenv("ALLOW_ORIGINS", "http://localhost").split(",")
+# Prefix under which the reverse proxy serves the API. Requests with or without it
+# match the routes, so the API also works locally without a proxy.
+ROOT_PATH = "/api"
 # Longer texts take spaCy too long and block the worker
 ALTER_TEXT_MAX_LENGTH = 2000
 
@@ -61,6 +64,11 @@ app = FastAPI(
     title=APP_NAME,
     description=DESCRIPTION,
     version=VERSION,
+    root_path=ROOT_PATH,
+    # The docs are served by the routes below, behind authentication
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 register_tortoise(
@@ -207,14 +215,20 @@ async def health():
 
 @app.get("/docs", include_in_schema=False)
 async def get_swagger_documentation(username: str = Depends(authenticate)):
-    return get_swagger_ui_html(openapi_url="/openapi.json", title="docs")
+    return get_swagger_ui_html(openapi_url=f"{ROOT_PATH}/openapi.json", title="docs")
 
 
 @app.get("/redoc", include_in_schema=False)
 async def get_redoc_documentation(username: str = Depends(authenticate)):
-    return get_redoc_html(openapi_url="/openapi.json", title="docs")
+    return get_redoc_html(openapi_url=f"{ROOT_PATH}/openapi.json", title="docs")
 
 
 @app.get("/openapi.json", include_in_schema=False)
 async def openapi(username: str = Depends(authenticate)):
-    return get_openapi(title=app.title, version=app.version, routes=app.routes)
+    # The server URL makes Swagger's "Try it out" call the routes under the prefix
+    return get_openapi(
+        title=app.title,
+        version=app.version,
+        routes=app.routes,
+        servers=[{"url": ROOT_PATH}],
+    )

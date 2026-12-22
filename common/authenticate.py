@@ -11,12 +11,15 @@ security = HTTPBasic()
 
 
 def authenticate(credentials: HTTPBasicCredentials = Depends(security)):
-    correct_username = secrets.compare_digest(credentials.username, os.getenv("API_USERNAME", ""))
-    correct_password = secrets.compare_digest(credentials.password, os.getenv("API_PASSWORD", ""))
-    if not (correct_username and correct_password):
+    username = os.getenv("API_USERNAME", "")
+    password = os.getenv("API_PASSWORD", "")
+    correct_username = secrets.compare_digest(credentials.username, username)
+    correct_password = secrets.compare_digest(credentials.password, password)
+    # Without credentials configured, an empty username and password must not get in
+    if not (username and password and correct_username and correct_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Basic"},
         )
     return credentials.username
