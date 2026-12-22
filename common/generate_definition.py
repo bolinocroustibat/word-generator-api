@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 from tortoise.contrib.postgres.functions import Random
 from tortoise.expressions import Q
 
-from common.capitalize import decapitalize
 from en.alter_text import alter_text_en
 from fr.alter_text import alter_text_fr
 from models import GeneratedDefinition, GeneratedWord, Language, RealDefinition
@@ -59,11 +58,8 @@ async def generate_definition(
         if not generated_word:
             raise ValueError(f"No generated word found for type {real_definition.type}")
 
-    text = real_definition.definition
-    if lang == "fr":
-        text = decapitalize(text)
     definition = await ALTER_TEXT[lang](
-        text=text,
+        text=real_definition.definition,
         percentage=percentage,
         forced_replacements={real_definition.string: generated_word.string},
     )

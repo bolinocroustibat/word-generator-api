@@ -8,7 +8,7 @@ from spacy.tokens import Doc, Token
 from spacy_lefff import LefffLemmatizer, POSTagger
 from tortoise.contrib.postgres.functions import Random
 
-from common import decapitalize
+from common import capitalize, decapitalize
 from models import GeneratedWord, RealWord
 from models import Language as LanguageModel
 
@@ -75,6 +75,9 @@ async def alter_text_fr(
     """
     Alter a text randomly using Spacy and Lefff
     """
+    # The first word is lowered for the tagging: capitalized, it is often tagged as a proper
+    # noun. The capital is put back on the altered text.
+    starts_with_capital = text[:1].isupper()
     text = decapitalize(text)
     forced_replacements = forced_replacements or {}
 
@@ -107,7 +110,8 @@ async def alter_text_fr(
         else:
             altered_text = add_to_text_fr(altered_text, t.text)
 
-    return correct_text_fr(altered_text)
+    altered_text = correct_text_fr(altered_text)
+    return capitalize(altered_text) if starts_with_capital else altered_text
 
 
 def get_replacable_tokens_ids(doc: Doc, not_to_replace: list[str]) -> list[int]:
