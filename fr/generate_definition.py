@@ -18,32 +18,11 @@ async def generate_definition_fr(percentage: float, ip: str | None = None) -> di
     # Get French language ID
     french = await Language.get(code="fr")
 
-    if type == "verb":
-        generated_word = (
-            await GeneratedWord.filter(language=french, type=type, tense="infinitive")
-            .annotate(order=Random())
-            .order_by("order")
-            .limit(1)
-        )
-    elif type == "noun":
-        generated_word = (
-            await GeneratedWord.filter(language=french, type=type, number="s", gender=gender)
-            .annotate(order=Random())
-            .order_by("order")
-            .limit(1)
-        )
-    else:
-        generated_word = (
-            await GeneratedWord.filter(language=french, type=type, number="s", gender=gender)
-            .annotate(order=Random())
-            .order_by("order")
-            .limit(1)
-        )
-
+    generated_word = await pick_generated_word_fr(language=french, type=type, gender=gender)
     if not generated_word:
         raise ValueError(f"No generated word found for type {type}")
 
-    generated_string: str = generated_word[0].string
+    generated_string: str = generated_word.string
     definition = await alter_text_fr(
         text=definition,
         percentage=percentage,
@@ -54,7 +33,7 @@ async def generate_definition_fr(percentage: float, ip: str | None = None) -> di
     if not ip:
         ip = "localhost"
     await GeneratedDefinition.create(
-        generated_word_id=generated_word[0].id,
+        generated_word_id=generated_word.id,
         text=definition,
         date=datetime.now(UTC),
         ip=ip,
@@ -66,6 +45,29 @@ async def generate_definition_fr(percentage: float, ip: str | None = None) -> di
         "gender": gender,
         "definition": definition,
     }
+
+
+async def pick_generated_word_fr(
+    language: Language, type: str, gender: str | None
+) -> GeneratedWord | None:
+    """
+    Returns a random generated word of the given type, preferably one without a
+    definition yet.
+    """
+    if type == "verb":
+        filters = {"type": type, "tense": "infinitive"}
+    elif type == "adverb":
+        # Adverbs have no number and no gender
+        filters = {"type": type}
+    else:
+        filters = {"type": type, "number": "s", "gender": gender}
+
+    query = GeneratedWord.filter(language=language, **filters)
+    for candidates in [query.filter(generated_definitions__id__isnull=True), query]:
+        word = await candidates.annotate(order=Random()).order_by("order").first()
+        if word:
+            return word
+    return None
 
 
 async def get_random_definition_fr() -> dict:
