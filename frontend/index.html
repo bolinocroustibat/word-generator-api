@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dictionnaire des mots qui n’existent pas</title>
+  <meta name="description" content="Dictionnaire des mots qui n'existent pas, avec leurs définitions inventées.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <div class="running-head">
+      <span id="first-word"></span>
+      <nav class="languages" id="languages" aria-label="Langue">
+        <a href="/fr" lang="fr" hreflang="fr">Français</a>
+        <span aria-hidden="true">·</span>
+        <a href="/en" lang="en" hreflang="en">English</a>
+      </nav>
+      <span id="last-word"></span>
+    </div>
+
+    <div class="title-block">
+      <h1 id="title">Dictionnaire des mots qui n’existent pas</h1>
+      <div class="controls">
+        <button type="button" id="more">Tourner la page</button>
+      </div>
+    </div>
+
+    <nav class="letters" id="letters" aria-label="Lettres" hidden></nav>
+    <p class="status" id="status" hidden></p>
+    <div class="columns" id="list" aria-live="polite"></div>
+
+    <div class="page-foot">
+      <span class="source" id="source"></span>
+      <span id="page-number"></span>
+    </div>
+  </main>
+
+  <script>
+    const API = "/api";
+    const COUNT = 20;
+
+    const TEXTS = {
+      fr: {
+        title: "Dictionnaire des mots qui n’existent pas",
+        more: "Tourner la page",
+        loading: "Chargement…",
+        empty: "Aucune définition pour le moment.",
+        error: "Impossible de charger les définitions. Réessayez dans un instant.",
+        tooFast: "Vous tournez les pages trop vite. Patientez un instant.",
+        letters: "Lettres",
+        language: "Langue",
+        source: "Définitions de départ tirées du Wiktionnaire (CC BY-SA 4.0), puis altérées.",
+      },
+      en: {
+        title: "A dictionary of words that don’t exist",
+        more: "Turn the page",
+        loading: "Loading…",
+        empty: "No definitions yet.",
+        error: "Could not load the definitions. Try again in a moment.",
+        tooFast: "You are turning the pages too fast. Wait a moment.",
+        letters: "Letters",
+        language: "Language",
+        source: "Original definitions from Wiktionary (CC BY-SA 3.0), via the Free Dictionary API, then altered.",
+      },
+    };
+
+    // Dictionary abbreviations of the word types
+    function typeLabel(item) {
+      if (lang === "fr") {
+        if (item.type === "noun") {
+          return { m: "n. m.", f: "n. f." }[item.gender] || "n.";
+        }
+        return { verb: "v.", adjective: "adj.", adverb: "adv." }[item.type] || "";
+      }
+      return { noun: "n.", verb: "v.", adjective: "adj.", adverb: "adv." }[item.type] || "";
+    }
+
+    function letterOf(word) {
+      // "écran" goes under E
+      return word.normalize("NFD").charAt(0).toUpperCase();
+    }
+
+    // The language is in the URL: /fr or /en, French by default
+    const lang = location.pathname.startsWith("/en") ? "en" : "fr";
+    let page = 1;
+    const list = document.getElementById("list");
+    const letters = document.getElementById("letters");
+    const status = document.getElementById("status");
+    const more = document.getElementById("more");
+
+    function showStatus(message) {
+      status.textContent = message;
+      status.hidden = !message;
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      // textContent only: the words and definitions are never read as HTML
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function render(items) {
+      const sorted = [...items].sort((a, b) => a.string.localeCompare(b.string, lang));
+      const groups = new Map();
+      for (const item of sorted) {
+        const letter = letterOf(item.string);
+        if (!groups.has(letter)) groups.set(letter, []);
+        groups.get(letter).push(item);
+      }
+
+      const sections = [];
+      const links = [];
+      for (const [letter, groupItems] of groups) {
+        const id = `lettre-${letter}`;
+        const section = element("section");
+        section.id = id;
+        section.append(element("h2", "", letter));
+        for (const item of groupItems) {
+          const entry = element("p", "entry");
+          entry.append(element("span", "word", item.string));
+          const label = typeLabel(item);
+          if (label) entry.append(" ", element("span", "type", label));
+          entry.append(" ", item.definition);
+          section.append(entry);
+        }
+        sections.push(section);
+
+        const link = element("a", "", letter);
+        link.href = `#${id}`;
+        links.push(link);
+      }
+
+      list.replaceChildren(...sections);
+      letters.replaceChildren(...links);
+      letters.hidden = links.length === 0;
+      document.getElementById("first-word").textContent = sorted[0]?.string || "";
+      document.getElementById("last-word").textContent = sorted.at(-1)?.string || "";
+      document.getElementById("page-number").textContent = `— ${page} —`;
+    }
+
+    async function load(newPage = page) {
+      const texts = TEXTS[lang];
+      more.disabled = true;
+      showStatus(texts.loading);
+      try {
+        const response = await fetch(`${API}/${lang}/definition/list?count=${COUNT}`);
+        if (response.status === 429) return showStatus(texts.tooFast);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const items = await response.json();
+        page = newPage;
+        render(items);
+        showStatus(items.length ? "" : texts.empty);
+      } catch (error) {
+        console.error(error);
+        list.replaceChildren();
+        letters.hidden = true;
+        showStatus(texts.error);
+      } finally {
+        more.disabled = false;
+      }
+    }
+
+    function setup() {
+      const texts = TEXTS[lang];
+      document.documentElement.lang = lang;
+      document.title = texts.title;
+      document.getElementById("title").textContent = texts.title;
+      document.getElementById("source").textContent = texts.source;
+      letters.setAttribute("aria-label", texts.letters);
+      document.getElementById("languages").setAttribute("aria-label", texts.language);
+      more.textContent = texts.more;
+      document.querySelector(`.languages a[hreflang="${lang}"]`).setAttribute("aria-current", "page");
+      load();
+    }
+
+    more.addEventListener("click", () => {
+      load(page + 1).then(() => window.scrollTo({ top: 0 }));
+    });
+
+    setup();
+  </script>
+</body>
+</html>

@@ -8,6 +8,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -78,7 +80,7 @@ register_tortoise(
     modules={"models": ["models"]},
 )
 
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=get_remote_address, enabled=ENVIRONMENT != "local")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore
 app.add_middleware(
@@ -237,4 +239,22 @@ async def openapi(username: str = Depends(authenticate)):
         version=app.version,
         routes=app.routes,
         servers=[{"url": ROOT_PATH}],
+    )
+
+
+# In production nginx serves the frontend. Locally, serve it here so that the page and
+# the API are on the same origin: http://localhost:8000 shows the page.
+# Mounted last, so the routes above take precedence.
+if ENVIRONMENT == "local":
+    FRONTEND_DIR = Path(__file__).parent / "frontend"
+
+    @app.get("/fr", include_in_schema=False)
+    @app.get("/en", include_in_schema=False)
+    async def frontend_page():
+        return FileResponse(FRONTEND_DIR / "index.html")
+
+    app.mount(
+        "/",
+        StaticFiles(directory=FRONTEND_DIR, html=True),
+        name="frontend",
     )

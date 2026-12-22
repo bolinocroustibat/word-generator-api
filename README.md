@@ -57,6 +57,21 @@ All endpoints use the `GET` method.
 - `/health`:
   Status and version of the API.
 
+## Frontend
+
+`frontend/index.html` is a static page that shows random generated words with their definitions, sorted by letter. It calls `/api/{lang}/definition/list`, so it must be served on the same domain as the API. With nginx, next to the `/api` location:
+
+```nginx
+location / {
+    root /home/www/word-generator-api/frontend;
+    try_files $uri /index.html;
+}
+```
+
+The deploy updates the repository on the server, so the page is updated with each release.
+
+Locally (`ENVIRONMENT=local`, the default), the API also serves the page: run `uv run uvicorn api:app --reload` and open http://localhost:8000. The page needs generated definitions in the local database.
+
 ## Running with Docker (recommended)
 
 The easiest way to run the application is using Docker:
