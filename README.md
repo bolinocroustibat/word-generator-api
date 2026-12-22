@@ -41,9 +41,11 @@ All endpoints use the `GET` method.
   Generate a random fake/altered dictionary definition, and store it in the DB.
   Available `lang`: `en`, `fr`
 
-- `/{lang}/definition/get`:
-  Get a random fake definition from the DB of generated definitions.
+- `/{lang}/definition/list`:
+  Get a list of random fake definitions from the DB of generated definitions, with their word, type and gender.
   Available `lang`: `en`, `fr`
+  Other parameters:
+    - `count`: number of definitions, 20 by default, at most 50
 
 - `/{lang}/alter`:
   Alter a text with random non existing words.

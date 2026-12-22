@@ -40,6 +40,7 @@ ALLOW_ORIGINS = os.getenv("ALLOW_ORIGINS", "http://localhost").split(",")
 ROOT_PATH = "/api"
 # Longer texts take spaCy too long and block the worker
 ALTER_TEXT_MAX_LENGTH = 2000
+DEFINITION_LIST_MAX_COUNT = 50
 
 if ENVIRONMENT not in ["local", "test"]:
     sentry_sdk.init(
@@ -160,33 +161,38 @@ async def generate_definition(request: Request, lang: str) -> dict[str, str] | N
         raise HTTPException(status_code=400, detail="Language not supported.")
 
 
-@app.get("/{lang}/definition/get", tags=["definition"])
+@app.get("/{lang}/definition/list", tags=["definition"])
 @limiter.limit("20/minute")
-async def get_random_definition_from_db(request: Request, lang: str) -> dict[str, str] | None:
+async def list_random_definitions_from_db(
+    request: Request,
+    lang: str,
+    count: int = Query(default=20, ge=1, le=DEFINITION_LIST_MAX_COUNT),
+) -> list[dict[str, str | None]]:
     """
-    Get a random generated definition from DB.
+    Get a list of random generated definitions from DB, with their word.
     """
     if lang not in ["en", "fr"]:
         raise HTTPException(status_code=400, detail="Language not supported.")
 
-    # Get language ID
     language = await Language.get(code=lang)
 
-    definition = (
+    definitions = (
         await GeneratedDefinition.filter(generated_word__language=language)
         .annotate(order=Random())
         .order_by("order")
-        .limit(1)
+        .limit(count)
         .prefetch_related("generated_word")
     )
 
-    if not definition:
-        raise HTTPException(status_code=404, detail="No definitions found.")
-
-    return {
-        "string": definition[0].generated_word.string,
-        "definition": definition[0].text,
-    }
+    return [
+        {
+            "string": definition.generated_word.string,
+            "type": definition.generated_word.type,
+            "gender": definition.generated_word.gender,
+            "definition": definition.text,
+        }
+        for definition in definitions
+    ]
 
 
 @app.get("/{lang}/alter", tags=["alter"])
