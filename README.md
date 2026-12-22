@@ -22,32 +22,38 @@ For the complete list of dependencies and their versions, see `pyproject.toml`.
 
 ## Endpoints
 
-- `/docs`:
-  Display the documentation of the API, with the availables endpoints, parameters, and provide a testing interface.
-  Method: `GET`
+In production, the API is served under `https://word-generator.adriencarpentier.com/api`: prefix every path below with `/api`. Locally, the paths work with or without the prefix.
 
-- `/{lang}/generate`:
-  Generate a new word that doesn't exist, and stores it in the DB.
-  Available `lang`: `en`, `fr`, `it`, `es`
-  Method: `GET`
+All endpoints use the `GET` method.
 
-- `/{lang}/get`:
-  Get a random word that doesn't exist form the DB of generated words.
+- `/docs` and `/redoc`:
+  Display the documentation of the API, with the available endpoints and parameters, and a testing interface. They require the `API_USERNAME` and `API_PASSWORD` credentials (HTTP Basic).
+
+- `/{lang}/word/generate`:
+  Generate a new word that doesn't exist, and store it in the DB.
   Available `lang`: `en`, `fr`, `it`, `es`
-  Method: `GET`
+
+- `/{lang}/word/get`:
+  Get a random word that doesn't exist from the DB of generated words.
+  Available `lang`: `en`, `fr`
+
+- `/{lang}/definition/generate`:
+  Generate a random fake/altered dictionary definition, and store it in the DB.
+  Available `lang`: `en`, `fr`
+
+- `/{lang}/definition/get`:
+  Get a random fake definition from the DB of generated definitions.
+  Available `lang`: `en`, `fr`
 
 - `/{lang}/alter`:
   Alter a text with random non existing words.
   Available `lang`: `en`, `fr`
   Other parameters:
-    - `text`
-    - `percentage`
-  Method: `GET`
+    - `text`: at most 2000 characters
+    - `percentage`: share of the words to replace, 0.4 by default
 
-- `/{lang}/definition`:
-  Generate a random fake/altered dictionnary definition.
-  Available `lang`: `en`, `fr`
-  Method: `GET`
+- `/health`:
+  Status and version of the API.
 
 ## Running with Docker (recommended)
 
