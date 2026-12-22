@@ -184,7 +184,7 @@ uv run ruff check --fix && ruff format
 
   - `build_proba_file.py` + language: Create the probability file for the Markov chain
   - `generate_words.py` + language: Generate a batch of words (500 by default) and save them in DB
-  - `generate_definitions_fr.py` + optional `--number`: Generate a batch of French definitions (500 by default) and save them in DB (see below)
+  - `generate_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
   - `classify_generated_words.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
   - `delete_real_generated_words.py` + language: Delete the generated words that are real words
   - `import_real_words.py` + language: Import the real words from the TXT files of `{lang}/data/` into DB
@@ -205,7 +205,7 @@ python3 -m commands.build_proba_file en
 
 ## Import the real definitions
 
-The French definitions (`/fr/definition/generate`) start from real word definitions stored in the `real_definitions` table. They come from the French Wiktionary, as extracted by [wiktextract](https://github.com/tatuylonen/wiktextract) on [kaikki.org](https://kaikki.org/frwiktionary/rawdata.html), under the CC BY-SA 4.0 licence.
+The generated definitions (`/{lang}/definition/generate`) start from real word definitions stored in the `real_definitions` table. They come from the French and English Wiktionaries, as extracted by [wiktextract](https://github.com/tatuylonen/wiktextract) on [kaikki.org](https://kaikki.org/), under the CC BY-SA 4.0 licence.
 
 ```bash
 # Create the table, once
@@ -223,10 +223,10 @@ curl -O https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.json
 uv run python -m commands.import_wiktionary en kaikki.org-dictionary-English.jsonl.gz
 ```
 
-To generate French definitions in bulk, each with an existing generated word (preferably one without a definition yet):
+To generate definitions in bulk, one for each generated word without a definition (until none is left):
 
 ```bash
-uv run python -m commands.generate_definitions_fr --number 5000
+uv run python -m commands.generate_definitions fr --number 5000
 ```
 
 ## Publish the French words on data.gouv.fr

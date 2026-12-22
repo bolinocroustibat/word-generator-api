@@ -7,8 +7,8 @@ import typer
 from dotenv import load_dotenv
 
 from common.db import prepare_db
-from en import generate_tweet_en
-from fr import generate_tweet_fr
+from en.generate_tweet import generate_tweet_en
+from fr.generate_tweet import generate_tweet_fr
 
 load_dotenv()
 

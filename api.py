@@ -18,8 +18,10 @@ from tortoise.contrib.postgres.functions import Random
 
 from common import authenticate, generate_word_and_save
 from common.db import get_database_url
-from en import alter_text_en, generate_definition_en
-from fr import alter_text_fr, generate_definition_fr
+from common.generate_definition import DEFINITION_PERCENTAGES
+from common.generate_definition import generate_definition as generate_definition_for
+from en import alter_text_en
+from fr import alter_text_fr
 from models import GeneratedDefinition, GeneratedWord, Language
 
 load_dotenv()
@@ -150,17 +152,14 @@ async def get_random_word_from_db(request: Request, lang: str) -> dict[str, str 
 
 @app.get("/{lang}/definition/generate", tags=["definition"])
 @limiter.limit("3/minute")
-async def generate_definition(request: Request, lang: str) -> dict[str, str] | None:
+async def generate_definition(request: Request, lang: str) -> dict[str, str | None]:
     """
     Generate a random fake/altered dictionnary definition.
     """
-    ip: str = request.client.host if request.client else "localhost"
-    if lang == "en":
-        return await generate_definition_en(percentage=0.5, ip=ip)
-    elif lang == "fr":
-        return await generate_definition_fr(percentage=0.6, ip=ip)
-    else:
+    if lang not in DEFINITION_PERCENTAGES:
         raise HTTPException(status_code=400, detail="Language not supported.")
+    ip: str = request.client.host if request.client else "localhost"
+    return await generate_definition_for(lang=lang, percentage=DEFINITION_PERCENTAGES[lang], ip=ip)
 
 
 @app.get("/{lang}/definition/list", tags=["definition"])

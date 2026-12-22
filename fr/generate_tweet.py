@@ -1,4 +1,4 @@
-from fr.generate_definition import generate_definition_fr
+from common.generate_definition import generate_definition
 
 TRANSLATIONS_FR = {
     "adjective": "adjectif",
@@ -11,7 +11,7 @@ TRANSLATIONS_FR = {
 
 
 async def generate_tweet_fr() -> str:
-    generated: dict = await generate_definition_fr(percentage=0.6)
+    generated: dict = await generate_definition(lang="fr", percentage=0.6)
     string: str = generated["string"].capitalize()
     type_en: str = generated["type"]
     type_fr = TRANSLATIONS_FR[type_en]
