@@ -125,7 +125,7 @@ async def get_random_definition_fr(type: str | None = None, gender: str | None =
     if not real_definition:
         raise RuntimeError(
             f"No French definitions of type {type} in DB:"
-            " run `python -m commands.import_wiktionary_fr`"
+            " run `python -m commands.import_wiktionary fr`"
         )
 
     return {

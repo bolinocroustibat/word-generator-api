@@ -190,7 +190,7 @@ uv run ruff check --fix && ruff format
   - `import_real_words.py` + language: Import the real words from the TXT files of `{lang}/data/` into DB
   - `clean_real_words.py` + language: Clean the real words in DB
   - `delete_duplicate_real_words_fr.py`: Delete the duplicate French real words in DB
-  - `import_wiktionary_fr.py` + path to the dump + optional: `--dry-run`: Replace the French real word definitions in DB with the ones from a Wiktionary dump (see below)
+  - `import_wiktionary.py` + language + path to the dump + optional: `--dry-run`: Replace the real word definitions of a language in DB with the ones from a Wiktionary dump (see below)
   - `publish_datagouv.py`: Publish the French generated words and definitions on data.gouv.fr (see below)
   - `tweet.py` + language + optional: `--dry-run`
 
@@ -203,7 +203,7 @@ docker compose exec api python -m commands.build_proba_file en
 python3 -m commands.build_proba_file en
 ```
 
-## Import the French definitions
+## Import the real definitions
 
 The French definitions (`/fr/definition/generate`) start from real word definitions stored in the `real_definitions` table. They come from the French Wiktionary, as extracted by [wiktextract](https://github.com/tatuylonen/wiktextract) on [kaikki.org](https://kaikki.org/frwiktionary/rawdata.html), under the CC BY-SA 4.0 licence.
 
@@ -213,7 +213,14 @@ uv run python -m migrations.20261222_add_real_definitions
 
 # Download the dump (about 700 MB) and import it. Run again to update the definitions.
 curl -O https://kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz
-uv run python -m commands.import_wiktionary_fr raw-wiktextract-data.jsonl.gz
+uv run python -m commands.import_wiktionary fr raw-wiktextract-data.jsonl.gz
+```
+
+The same command imports the English definitions, from the English Wiktionary extract (about 530 MB):
+
+```bash
+curl -O https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz
+uv run python -m commands.import_wiktionary en kaikki.org-dictionary-English.jsonl.gz
 ```
 
 To generate French definitions in bulk, each with an existing generated word (preferably one without a definition yet):
