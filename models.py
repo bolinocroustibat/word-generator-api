@@ -33,6 +33,26 @@ class RealWord(Model):
         return f"{self.string} ({self.id})"
 
 
+class RealDefinition(Model):
+    """
+    Definition of a real word, imported from a Wiktionary dump. Not linked to RealWord.
+    """
+
+    id = fields.IntField(pk=True)
+    string = fields.CharField(max_length=100)
+    language = fields.ForeignKeyField("models.Language", related_name="real_definitions")
+    type = fields.CharField(max_length=16)
+    gender = fields.CharField(max_length=1, null=True)  # For gendered languages
+    definition = fields.TextField()
+
+    class Meta:  # ty: ignore[incompatible-attribute-override]
+        table = "real_definitions"
+        unique_together = ("string", "type", "language")
+
+    def __str__(self):
+        return f"{self.string} ({self.id})"
+
+
 class GeneratedWord(Model):
     id = fields.IntField(pk=True)
     string = fields.CharField(max_length=100)

@@ -164,6 +164,7 @@ uv run ruff check --fix && ruff format
   - `classify_db_generated.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
   - `classify_db_real.py` + language (from a dictionary TXT file): Update the real words in DB with their tense, conjugation, genre, number, etc.
   - `tweet.py` + language + optional: `--dry-run`
+  - `import_wiktionary_fr.py` + path to the dump + optional: `--dry-run`: Replace the French real word definitions in DB with the ones from a Wiktionary dump (see below)
 
 To run the commands, use for example:
 ```bash
@@ -172,6 +173,19 @@ docker compose exec api python -m commands.build_proba_file en
 
 # Locally:
 python3 -m commands.build_proba_file en
+```
+
+## Import the French definitions
+
+The French definitions (`/fr/definition/generate`) start from real word definitions stored in the `real_definitions` table. They come from the French Wiktionary, as extracted by [wiktextract](https://github.com/tatuylonen/wiktextract) on [kaikki.org](https://kaikki.org/frwiktionary/rawdata.html), under the CC BY-SA 4.0 licence.
+
+```bash
+# Create the table, once
+uv run python -m migrations.20261222_add_real_definitions
+
+# Download the dump (about 700 MB) and import it. Run again to update the definitions.
+curl -O https://kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz
+uv run python -m commands.import_wiktionary_fr raw-wiktextract-data.jsonl.gz
 ```
 
 ## Publish the French words on data.gouv.fr
