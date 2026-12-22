@@ -7,7 +7,7 @@ from common import prepare_db
 from fr.generate_definition import generate_definition_fr
 
 
-def batch_generate_definitions(number: int = 500) -> None:
+def generate_definitions_fr(number: int = 500) -> None:
     """
     Generate French definitions and save them in the DB, each one with an existing
     generated word, preferably one without a definition yet.
@@ -38,4 +38,4 @@ def batch_generate_definitions(number: int = 500) -> None:
 
 
 if __name__ == "__main__":
-    typer.run(batch_generate_definitions)
+    typer.run(generate_definitions_fr)

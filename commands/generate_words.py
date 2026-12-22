@@ -5,7 +5,7 @@ import typer
 from common import generate_word_and_save, prepare_db
 
 
-def batch_generate(lang: str, number: int = 500) -> None:
+def generate_words(lang: str, number: int = 500) -> None:
     if lang not in ["en", "fr"]:
         typer.secho(f"Invalid language: {lang}", fg="red")
         raise typer.Abort()
@@ -28,4 +28,4 @@ def batch_generate(lang: str, number: int = 500) -> None:
 
 
 if __name__ == "__main__":
-    typer.run(batch_generate)
+    typer.run(generate_words)

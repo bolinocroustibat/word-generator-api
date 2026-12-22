@@ -7,7 +7,7 @@ from common.db import prepare_db
 from models import Language, RealWord
 
 
-def delete_duplicates_fr() -> None:
+def delete_duplicate_real_words_fr() -> None:
     async def _main():
         await prepare_db()
 
@@ -46,4 +46,4 @@ def delete_duplicates_fr() -> None:
 
 
 if __name__ == "__main__":
-    typer.run(delete_duplicates_fr)
+    typer.run(delete_duplicate_real_words_fr)

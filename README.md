@@ -183,11 +183,16 @@ uv run ruff check --fix && ruff format
 ## Commands
 
   - `build_proba_file.py` + language: Create the probability file for the Markov chain
-  - `batch_generate.py` + language: Generate a batch of words (500 by default) and save them in DB
-  - `classify_db_generated.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
-  - `classify_db_real.py` + language (from a dictionary TXT file): Update the real words in DB with their tense, conjugation, genre, number, etc.
-  - `tweet.py` + language + optional: `--dry-run`
+  - `generate_words.py` + language: Generate a batch of words (500 by default) and save them in DB
+  - `generate_definitions_fr.py` + optional `--number`: Generate a batch of French definitions (500 by default) and save them in DB (see below)
+  - `classify_generated_words.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
+  - `delete_real_generated_words.py` + language: Delete the generated words that are real words
+  - `import_real_words.py` + language: Import the real words from the TXT files of `{lang}/data/` into DB
+  - `clean_real_words.py` + language: Clean the real words in DB
+  - `delete_duplicate_real_words_fr.py`: Delete the duplicate French real words in DB
   - `import_wiktionary_fr.py` + path to the dump + optional: `--dry-run`: Replace the French real word definitions in DB with the ones from a Wiktionary dump (see below)
+  - `publish_datagouv.py`: Publish the French generated words and definitions on data.gouv.fr (see below)
+  - `tweet.py` + language + optional: `--dry-run`
 
 To run the commands, use for example:
 ```bash
@@ -214,7 +219,7 @@ uv run python -m commands.import_wiktionary_fr raw-wiktextract-data.jsonl.gz
 To generate French definitions in bulk, each with an existing generated word (preferably one without a definition yet):
 
 ```bash
-uv run python -m commands.batch_generate_definitions --number 5000
+uv run python -m commands.generate_definitions_fr --number 5000
 ```
 
 ## Publish the French words on data.gouv.fr

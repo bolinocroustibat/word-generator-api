@@ -9,7 +9,7 @@ from fr.classify import classify_fr
 from models import Language, RealWord
 
 
-def dictionary_to_db(lang: str, classify=True) -> None:
+def import_real_words(lang: str, classify=True) -> None:
     if lang not in ["en", "fr"]:
         raise typer.Abort(f"Invalid language: {lang}")
 
@@ -69,4 +69,4 @@ def dictionary_to_db(lang: str, classify=True) -> None:
 
 
 if __name__ == "__main__":
-    typer.run(dictionary_to_db)
+    typer.run(import_real_words)
