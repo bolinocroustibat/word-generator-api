@@ -22,7 +22,7 @@ dependencies = [
     "spacy-lefff>=0.5.1",
     "datagouv-client>=0.6.0",
 ]
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.14,<3.15"
 
 [tool.ruff]
 lint = { select = ["I", "PTH"] }

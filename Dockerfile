@@ -1,15 +1,17 @@
-# Use official uv image with Python 3.12 with uv preinstalled
+# Use official uv image with Python 3.14 with uv preinstalled
 # (alpine is smaller, but longer to build and less compatible)
 # https://docs.astral.sh/uv/guides/integration/docker/
-FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim
+FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim
 
 # Python environment variables:
 # PYTHONDONTWRITEBYTECODE=1: Prevents Python from writing .pyc files (speeds up development and reduces container size)
 # PYTHONUNBUFFERED=1: Prevents Python from buffering stdout/stderr (ensures log messages are output immediately)
 # UV_NO_DEV=1: Leaves development dependencies out of the image
+# SITE_PACKAGES: Where the models are unzipped, follows the Python version of the image
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UV_NO_DEV=1
+    UV_NO_DEV=1 \
+    SITE_PACKAGES=/app/.venv/lib/python3.14/site-packages
 
 # Copy the project into the image
 ADD . /app
@@ -26,15 +28,15 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends wget unzip cron && \
     # Download and install French spaCy model
     wget https://github.com/explosion/spacy-models/releases/download/fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl -P /tmp && \
-    unzip /tmp/fr_core_news_sm-3.8.0-py3-none-any.whl -d ./.venv/lib/python3.12/site-packages && \
+    unzip /tmp/fr_core_news_sm-3.8.0-py3-none-any.whl -d $SITE_PACKAGES && \
     # Download NLTK data using uv
     uv run python -m nltk.downloader averaged_perceptron_tagger_eng punkt_tab && \
     # Download and set up spacy-lefff model files
-    mkdir -p ./.venv/lib/python3.12/site-packages/spacy_lefff/data/tagger/models/fr && \
+    mkdir -p $SITE_PACKAGES/spacy_lefff/data/tagger/models/fr && \
     wget https://github.com/sammous/spacy-lefff-model/releases/download/v0.1.1/model.tar.gz -P /tmp && \
     tar -xzf /tmp/model.tar.gz -C /tmp && \
-    cp -r /tmp/models/fr/* ./.venv/lib/python3.12/site-packages/spacy_lefff/data/tagger/models/fr/ && \
-    chmod -R 777 ./.venv/lib/python3.12/site-packages/spacy_lefff/data && \
+    cp -r /tmp/models/fr/* $SITE_PACKAGES/spacy_lefff/data/tagger/models/fr/ && \
+    chmod -R 777 $SITE_PACKAGES/spacy_lefff/data && \
     # Cleanup temporary files and packages
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* && \
