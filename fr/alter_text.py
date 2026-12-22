@@ -184,10 +184,10 @@ async def replace_tokens(
                 matches = matcher(doc)
                 for _, pos, _ in matches:
                     doc[pos]._.replacement = t._.replacement
-                    replace_pronoun(doc=doc, pos=pos)
             else:
                 print("Couldn't find any replacement for '{}'.".format(t.text))
 
+    fix_elisions(doc)
     return doc
 
 
@@ -224,22 +224,47 @@ def tag_token(t: Token) -> Token:
     return t
 
 
-def replace_pronoun(doc: Doc, pos: int):
-    VOWELS = ["a", "à", "e", "é", "è", "ê", "i", "î", "ï", "o", "ô", "u", "ù", "y"]
-    token = doc[pos]
-    previous_token = doc[pos - 1]
-    if previous_token.text[-1] in ["'", "’"] and token._.replacement[0] not in VOWELS:
-        print(
-            'Replacing pronoun "{}" before "{}" (position {}) to match with replacement "{}"...'.format(
-                previous_token, doc[pos].text, pos, token._.replacement
-            )
-        )
-        if previous_token.pos_ == "ADP":
-            doc[pos - 1]._.replacement = "de"
-        elif previous_token.pos_ == "DET":
-            doc[pos - 1]._.replacement = "le"
-            try:
-                if doc[pos].morph.get("Gender", None)[0] == "Fem":
-                    doc[pos - 1]._.replacement = "la"
-            except IndexError:
-                pass
+# Full form of the elided words, "l'" aside: it depends on the gender
+ELIDED_FULL_FORMS = {
+    "d": "de",
+    "s": "se",
+    "j": "je",
+    "m": "me",
+    "t": "te",
+    "n": "ne",
+    "c": "ce",
+    "qu": "que",
+    "jusqu": "jusque",
+    "lorsqu": "lorsque",
+    "puisqu": "puisque",
+}
+# "h" counts as a vowel: we can't tell a silent "h" from an aspirated one
+VOWELS = "aàâäeéèêëiîïoôöuùûüyÿœæh"
+
+
+def fix_elisions(doc: Doc) -> None:
+    """
+    Give back its full form to an elided word followed by a replacement that starts
+    with a consonant: "l'ancien" replaced with "l'torfure" becomes "la torfure".
+    """
+    for t in doc[1:]:
+        previous = doc[t.i - 1]
+        if (
+            not t._.replacement
+            or previous._.replacement
+            or previous.text[-1] not in ["'", "’"]
+            or t._.replacement[0].lower() in VOWELS
+        ):
+            continue
+        elided = previous.text[:-1]
+        if elided.lower() == "l":
+            feminine = t._.gender == "f" or t.morph.get("Gender", None) == ["Fem"]
+            full_form = "la" if feminine else "le"
+        elif elided.lower() in ELIDED_FULL_FORMS:
+            full_form = ELIDED_FULL_FORMS[elided.lower()]
+        else:
+            continue
+        if elided[0].isupper():
+            full_form = full_form.capitalize()
+        print(f"Replacing '{previous.text}' with '{full_form}' before '{t._.replacement}'...")
+        previous._.replacement = full_form
