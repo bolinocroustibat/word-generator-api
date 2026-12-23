@@ -14,7 +14,6 @@ dependencies = [
     "sentry-sdk>=3.1.0",
     "setuptools>=70,<82",
     "spacy<4.0.0,>=3.8.3",
-    "tqdm<5.0.0,>=4.63.0",
     "tortoise-orm>=1.1.7",
     "typer<1.0.0,>=0.4.0",
     "tweepy<5.0.0,>=4.6.0",
