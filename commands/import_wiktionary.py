@@ -20,6 +20,8 @@ EXCLUDED_SENSE_TAGS = {"form-of", "alt-of", "no-gloss"}
 MIN_LENGTH = 10
 MAX_LENGTH = 300
 BATCH_SIZE = 1000
+# The senses of a word are counted up to this number by --senses
+MAX_SENSES = 5
 
 
 @dataclass(frozen=True)
@@ -89,8 +91,8 @@ def get_gender(entry: dict, type: str, rules: Rules) -> str | None:
     return genders.pop() if len(genders) == 1 else None
 
 
-def get_definition(entry: dict, rules: Rules) -> str | None:
-    """Returns the first usable gloss of an entry."""
+def usable_glosses(entry: dict, rules: Rules) -> Iterator[str]:
+    """Yields the usable glosses of an entry, one per sense, in the order of the senses."""
     for sense in entry.get("senses", []):
         if "form_of" in sense or "alt_of" in sense:
             continue
@@ -108,8 +110,7 @@ def get_definition(entry: dict, rules: Rules) -> str | None:
             continue
         if not MIN_LENGTH <= len(gloss) <= MAX_LENGTH:
             continue
-        return gloss
-    return None
+        yield gloss
 
 
 def parse_dump(dump: Path, lang: str) -> Iterator[dict]:
@@ -127,15 +128,37 @@ def parse_dump(dump: Path, lang: str) -> Iterator[dict]:
         gender = get_gender(entry, type, rules)
         if rules.gendered and type == "noun" and not gender:
             continue
-        definition = get_definition(entry, rules)
-        if definition:
-            yield {"string": word, "type": type, "gender": gender, "definition": definition}
+        glosses = list(usable_glosses(entry, rules))
+        if glosses:
+            # The first sense is the definition, the number of senses is only for --senses
+            yield {
+                "string": word,
+                "type": type,
+                "gender": gender,
+                "definition": glosses[0],
+                "senses": len(glosses),
+            }
+
+
+def print_senses(dump: Path, lang: str) -> None:
+    """Print the share of the words with 1 to 5+ usable senses, by type."""
+    counts: dict[str, dict[int, int]] = {}
+    for row in parse_dump(dump, lang):
+        by_senses = counts.setdefault(row["type"], {n: 0 for n in range(1, MAX_SENSES + 1)})
+        by_senses[min(row["senses"], MAX_SENSES)] += 1
+    for type, by_senses in sorted(counts.items()):
+        total = sum(by_senses.values())
+        shares = ", ".join(f"{n}: {count / total:.4f}" for n, count in by_senses.items())
+        typer.echo(f'"{type}": {{{shares}}},  # {total} words')
 
 
 def import_wiktionary(
     lang: str = typer.Argument(..., help=f"Language: {', '.join(RULES)}"),
     dump: Path = typer.Argument(..., exists=True, dir_okay=False, help="Path to the dump"),
     dry_run: bool = typer.Option(False, help="Print counts and examples, save nothing"),
+    senses: bool = typer.Option(
+        False, help="Print the share of the words with 1 to 5+ senses by type, save nothing"
+    ),
 ) -> None:
     """
     Import word definitions from a Wiktionary dump into the
@@ -156,6 +179,10 @@ def import_wiktionary(
     forms (plurals, feminines, participles...), senses that only refer to
     another word, and French nouns without a single gender.
 
+    With --senses, prints instead the share of the words with 1, 2, 3, 4
+    and 5 or more usable senses in their first entry, by type: the source
+    of SENSE_SHARES in common/generate_definition.py.
+
     Wiktionary content is under the CC BY-SA 4.0 licence.
     """
     if lang not in RULES:
@@ -163,6 +190,9 @@ def import_wiktionary(
         raise typer.Abort()
 
     async def _main():
+        if senses:
+            print_senses(dump, lang)
+            return
         if dry_run:
             counts: dict[str, int] = {}
             for i, row in enumerate(parse_dump(dump, lang)):
@@ -183,6 +213,7 @@ def import_wiktionary(
                 typer.secho(f"{deleted} old definitions deleted.", fg="yellow")
                 batch: list[RealDefinition] = []
                 for row in parse_dump(dump, lang):
+                    row.pop("senses")
                     batch.append(RealDefinition(language=language, **row))
                     if len(batch) >= BATCH_SIZE:
                         await RealDefinition.bulk_create(batch)
