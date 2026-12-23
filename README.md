@@ -194,7 +194,7 @@ uv run ruff check --fix && uv run ruff format
   - `classify_generated_words.py` + language + optional `--dry-run`: Classify the generated words in DB again (type, gender, number, tense, conjugation), and save only the words whose classes change
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
   - `import_wiktionary.py` + language + path to the dump + optional `--dry-run`, `--senses`: Replace the real word definitions of a language in DB with the ones from a Wiktionary dump. With `--senses`, print instead the share of the real words with 1 to 5 or more senses by type (see below)
-  - `publish_datagouv.py` + optional `--dry-run`, `--dataset-id`, `--defined`: Publish the French generated words and definitions on data.gouv.fr (see below)
+  - `publish_datagouv.py` + optional `--dry-run`, `--dataset-id`: Publish the French generated words with a definition on data.gouv.fr (see below)
   - `tweet.py` + language + optional: `--dry-run`: Generate a tweet and post it
 
 Each command describes itself and its options with `--help`, for example `uv run python -m commands.generate_words --help`.
@@ -267,7 +267,7 @@ Before replacing a database, the script saves it in `backups/` (ignored by git).
 
 ## Publish the French words on data.gouv.fr
 
-The command reads the French words and definitions from the database (no IP, id or date is published), one row per word, with its first definition. Set `DATAGOUV_API_KEY` in `.env`, then:
+The command reads the French words and definitions from the database (no IP, id or date is published), only the words with a definition, one row per word with its first definition. Set `DATAGOUV_API_KEY` in `.env`, then:
 
 ```bash
 # Only build export/mots-inventes-fr.csv
@@ -278,9 +278,6 @@ uv run python -m commands.publish_datagouv --dataset-id 6b25895ca77bddb190842063
 
 # Create a new dataset on www.data.gouv.fr
 uv run python -m commands.publish_datagouv
-
-# Only the words with a definition (with any of the above)
-uv run python -m commands.publish_datagouv --defined
 ```
 
 ## Usefuls resources
