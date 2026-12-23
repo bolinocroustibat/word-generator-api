@@ -57,7 +57,7 @@ The three `word` endpoints return words in the same format: the word (`string`),
 
 ## Frontend
 
-`frontend/index.html` is a static page that shows random generated words with their definitions, sorted by letter. It calls `/api/{lang}/word/list?defined=true`, so it must be served on the same domain as the API. With nginx, next to the `/api` location:
+`frontend/index.html` is a static page that shows random generated words with their definitions, sorted by letter. It calls `/api/{lang}/word/list?defined=true`, so it must be served on the same domain as the API. Its link previews (Open Graph and Twitter Card tags) point to `frontend/og-image.png`, at the production URL. With nginx, next to the `/api` location:
 
 ```nginx
 location / {
