@@ -10,6 +10,12 @@ from en.classify import classify_en
 from fr.classify import classify_fr
 from models import GeneratedWord, Language
 
+# Length bounds of a generated word, in characters
+MIN_LENGTH = 3
+MAX_LENGTH = 13
+# Attempts to generate an acceptable word before giving up
+ATTEMPTS = 11
+
 
 async def generate_word_and_save(lang: str, ip: str) -> dict | None:
     already_generated = (
@@ -22,7 +28,9 @@ async def generate_word_and_save(lang: str, ip: str) -> dict | None:
 
     while already_generated and retries < 10:
         try:
-            string: str = await generate_word(lang=lang, must_not_be_real=True)
+            string = await generate_word(lang=lang, must_not_be_real=True)
+            if string is None:
+                return None
             response: dict = {"string": string}
             if lang == "en":
                 word_classes: dict = classify_en(word=string)
@@ -58,33 +66,22 @@ async def generate_word_and_save(lang: str, ip: str) -> dict | None:
     return None
 
 
-async def generate_word(lang: str, must_not_be_real: bool = True) -> str:
+async def generate_word(lang: str, must_not_be_real: bool = True) -> str | None:
     """
-    Generate a word, by retrying the algorithm if:
-    - the generated word is too long (max 13 chars)
-    - the generated word is too short (min 3 chars)
-    - the generated word already exists in the dictionnary (optional)
-    Try only 5 times, if not possible, will return the word generated before.
+    Generate a word of MIN_LENGTH to MAX_LENGTH characters that is not a real word
+    (optional), by retrying the algorithm. Returns None if no attempt gives such a word.
     """
     json_proba_file = Path(f"{lang}/data/proba_table_2char_{lang.upper()}.json")
 
-    generated_word = _generate_word_core(json_proba_file)
-    real_exists = False
-    if must_not_be_real:
-        real_exists = await if_real_exists(lang=lang, string=generated_word)
-
-    i = 0
-    while (len(generated_word) < 3) or (len(generated_word) > 13) or real_exists:
-        print(f"Generated word '{generated_word}' not acceptable. Retrying...")
+    for _ in range(ATTEMPTS):
         generated_word = _generate_word_core(json_proba_file)
-        real_exists = False
-        if must_not_be_real:
-            real_exists = await if_real_exists(lang=lang, string=generated_word)
-        i += 1
-        if i > 10:
-            break
+        if MIN_LENGTH <= len(generated_word) <= MAX_LENGTH and not (
+            must_not_be_real and await if_real_exists(lang=lang, string=generated_word)
+        ):
+            return generated_word
+        print(f"Generated word '{generated_word}' not acceptable. Retrying...")
 
-    return generated_word
+    return None
 
 
 def _generate_word_core(json_proba_file: Path) -> str:
