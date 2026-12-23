@@ -202,6 +202,10 @@
       more.textContent = texts.more;
       document.querySelector(`.languages a[hreflang="${lang}"]`).setAttribute("aria-current", "page");
       load();
+      // The version of the deployed API, left out if it can't be fetched
+      fetch(`${API}/health`).then((response) => response.json())
+        .then(({ version }) => document.getElementById("source").append(` · ${version}`))
+        .catch(() => {});
     }
 
     more.addEventListener("click", () => {
