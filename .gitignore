@@ -149,3 +149,6 @@ export/
 # Wiktionary dump for commands/import_wiktionary_fr.py
 raw-wiktextract-data.jsonl*
 kaikki.org-dictionary-*.jsonl*
+
+# Database dumps of scripts/sync_db.sh (they contain IP addresses)
+backups/

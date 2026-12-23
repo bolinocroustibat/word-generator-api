@@ -234,6 +234,20 @@ To generate definitions in bulk, one for each generated word without a definitio
 uv run python -m commands.generate_missing_definitions fr --number 5000
 ```
 
+## Synchronize the databases
+
+`scripts/sync_db.sh` replaces a database with a copy of the other one, between production and local. It runs on the development machine, reaches the server with ssh (an ssh host whose user can run `sudo docker` without a password) and uses the local `word-generator-db` container:
+
+```bash
+# Replace the local database with a copy of production
+scripts/sync_db.sh pull <ssh-host>
+
+# Replace the production database with a copy of the local one
+scripts/sync_db.sh push <ssh-host>
+```
+
+Before replacing a database, the script saves it in `backups/` (ignored by git). `push` stops the API and cron containers during the restore, and asks for confirmation: everything created in production since the last `pull` is lost. With `--dry-run`, both make the dumps and show the counts of words and definitions, but change nothing.
+
 ## Publish the French words on data.gouv.fr
 
 The command reads the French words and definitions from the database (no IP, id or date is published). Set `DATAGOUV_API_KEY` in `.env`, then:
