@@ -6,7 +6,11 @@ from pathlib import Path
 import typer
 
 from common import prepare_db
-from common.generate_definition import DEFINITION_PERCENTAGES, generate_word_with_definition
+from common.generate_definition import (
+    DEFINITION_PERCENTAGES,
+    DefinitionError,
+    generate_word_with_definition,
+)
 from models import GeneratedWord
 
 
@@ -44,10 +48,14 @@ def generate_words(
             Path(devnull).open("w") as quiet,
         ):
             for _ in range(number):
-                with redirect_stdout(quiet):
-                    response = await generate_word_with_definition(
-                        lang=lang, ip="localhost", definition=definitions, defined=defined
-                    )
+                try:
+                    with redirect_stdout(quiet):
+                        response = await generate_word_with_definition(
+                            lang=lang, ip="localhost", definition=definitions, defined=defined
+                        )
+                except DefinitionError as e:
+                    typer.secho(f"Stopped: {e}", fg="red", err=True)
+                    break
                 progress.update(1)
                 if not response:
                     failures += 1

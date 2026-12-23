@@ -17,7 +17,7 @@ from tortoise.contrib.fastapi import register_tortoise
 
 from common import authenticate, generate_word
 from common.db import get_database_url
-from common.generate_definition import generate_word_with_definition
+from common.generate_definition import DefinitionError, generate_word_with_definition
 from common.random_word import get_random_words
 from en import alter_text_en
 from fr import alter_text_fr
@@ -110,7 +110,10 @@ async def generate_new_word(
     ip: str = request.client.host if request.client else "localhost"
     response: dict[str, str | None] | None
     if lang in ["en", "fr"]:
-        response = await generate_word_with_definition(lang=lang, ip=ip, defined=defined)
+        try:
+            response = await generate_word_with_definition(lang=lang, ip=ip, defined=defined)
+        except DefinitionError as e:
+            raise HTTPException(status_code=500, detail="Definitions are failing.") from e
     else:
         string = await generate_word(lang=lang)
         response = {"string": string} if string else None

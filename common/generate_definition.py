@@ -17,6 +17,9 @@ ALTER_TEXT = {"en": alter_text_en, "fr": alter_text_fr}
 DEFINITION_PERCENTAGES = {"en": 0.5, "fr": 0.6}
 # Words generated at most to get one with a definition, when one is required
 DEFINED_ATTEMPTS = 30
+# Failed definitions after which the generation of a word with a definition stops, as the
+# definitions are then probably all failing (missing NLTK or spaCy data...)
+DEFINITION_ERRORS = 3
 # Languages with gendered nouns and adjectives
 GENDERED_LANGUAGES = ["fr"]
 
@@ -153,6 +156,10 @@ async def get_random_real_definition(
     return real_definition
 
 
+class DefinitionError(Exception):
+    """The definitions keep failing, so no word with a definition can be generated."""
+
+
 async def generate_word_with_definition(
     lang: str, ip: str, definition: bool = True, defined: bool = False
 ) -> dict | None:
@@ -163,19 +170,30 @@ async def generate_word_with_definition(
     still saved and returned.
     With defined, generate words until one gets a definition, and return None if none
     does in DEFINED_ATTEMPTS attempts. The other words are saved without definition.
+    Raises DefinitionError after DEFINITION_ERRORS failed definitions.
     """
+    errors = 0
     for _ in range(DEFINED_ATTEMPTS if defined else 1):
-        response = await _generate_word_with_definition(lang, ip, definition or defined)
+        response, error = await _generate_word_with_definition(lang, ip, definition or defined)
         if response and (response["definition"] or not defined):
             return response
+        if error:
+            errors += 1
+            if errors >= DEFINITION_ERRORS:
+                raise DefinitionError(f"{errors} definitions failed, the last one with {error!r}")
     return None
 
 
-async def _generate_word_with_definition(lang: str, ip: str, definition: bool) -> dict | None:
-    """Generate one word and save it in DB, with a definition if asked and possible."""
+async def _generate_word_with_definition(
+    lang: str, ip: str, definition: bool
+) -> tuple[dict | None, Exception | None]:
+    """
+    Generate one word and save it in DB, with a definition if asked and possible. Returns
+    the API response for the word, or None, and the error of the definition, if any.
+    """
     generated_word = await generate_word_and_save(lang=lang, ip=ip)
     if not generated_word:
-        return None
+        return None, None
     response = word_response(generated_word, lang) | {"definition": None}
     if (
         definition
@@ -192,6 +210,6 @@ async def _generate_word_with_definition(lang: str, ip: str, definition: bool) -
             # The word is saved anyway: report the error without failing
             sentry_sdk.capture_exception(e)
             print(f"No definition for '{generated_word.string}': {e!r}", file=sys.stderr)
-        else:
-            response["definition"] = generated["definition"]
-    return response
+            return response, e
+        response["definition"] = generated["definition"]
+    return response, None
