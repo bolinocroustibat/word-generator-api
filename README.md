@@ -194,7 +194,7 @@ uv run ruff check --fix && uv run ruff format
   - `classify_generated_words.py` + language + optional `--dry-run`: Classify the generated words in DB again (type, gender, number, tense, conjugation), and save only the words whose classes change
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
   - `import_wiktionary.py` + language + path to the dump + optional: `--dry-run`: Replace the real word definitions of a language in DB with the ones from a Wiktionary dump (see below)
-  - `publish_datagouv.py`: Publish the French generated words and definitions on data.gouv.fr (see below)
+  - `publish_datagouv.py` + optional `--dry-run`, `--dataset-id`, `--defined`: Publish the French generated words and definitions on data.gouv.fr (see below)
   - `tweet.py` + language + optional: `--dry-run`: Generate a tweet and post it
 
 Each command describes itself and its options with `--help`, for example `uv run python -m commands.generate_words --help`.
@@ -247,6 +247,9 @@ uv run python -m commands.publish_datagouv --dataset-id 6b25895ca77bddb190842063
 
 # Create a new dataset on www.data.gouv.fr
 uv run python -m commands.publish_datagouv
+
+# Only the words with a definition (with any of the above)
+uv run python -m commands.publish_datagouv --defined
 ```
 
 ## Usefuls resources

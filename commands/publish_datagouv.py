@@ -39,9 +39,9 @@ lettre par lettre. Les mots qui existent déjà sont écartés. Chaque mot est e
 (nom, verbe, adjectif, adverbe) et, selon les cas, reçoit un genre, un nombre, un temps et \
 une personne.
 
-{nb_definitions} de ces mots ont aussi une définition inventée. Elle part d'une vraie \
-définition de dictionnaire dont certains mots sont remplacés par d'autres mots inventés, ce \
-qui donne des définitions plausibles mais absurdes.
+{definitions_intro} Elle part d'une vraie définition de dictionnaire dont certains mots \
+sont remplacés par d'autres mots inventés, ce qui donne des définitions plausibles mais \
+absurdes.
 
 **Colonnes du fichier**
 
@@ -54,12 +54,25 @@ qui donne des définitions plausibles mais absurdes.
 | `temps` | pour les verbes : `present`, `futur`, `passe`, `participe-passe` ou `infinitif` |
 | `personne` | pour les verbes conjugués : 1 à 6 (1re personne du singulier à 3e personne du \
 pluriel) |
-| `definition` | définition inventée, vide si le mot n'en a pas |
+| `definition` | {definition_column} |
 """
+# The parts of the description that depend on whether only the words with a definition
+# are published
+DEFINITIONS_INTRO = {
+    False: "{nb_definitions} de ces mots ont aussi une définition inventée.",
+    True: "Chacun de ces mots a une définition inventée.",
+}
+DEFINITION_COLUMN = {
+    False: "définition inventée, vide si le mot n'en a pas",
+    True: "définition inventée",
+}
 
 
-async def fetch_rows() -> list[dict[str, str]]:
-    """Read the French words and definitions from the database, one row per word."""
+async def fetch_rows(defined: bool = False) -> list[dict[str, str]]:
+    """
+    Read the French words and definitions from the database, one row per word. With
+    defined, only the words with a definition.
+    """
     await prepare_db()
     try:
         words = await GeneratedWord.filter(language__code=LANGUAGE_CODE).values(
@@ -86,6 +99,7 @@ async def fetch_rows() -> list[dict[str, str]]:
             "definition": definitions.get(word["id"], ""),
         }
         for word in words
+        if word["id"] in definitions or not defined
     ]
     rows.sort(key=lambda row: row["mot"])
     return rows
@@ -99,7 +113,9 @@ def write_file(rows: list[dict[str, str]], output_file: Path) -> None:
         writer.writerows(rows)
 
 
-def publish(output_file: Path, nb_words: int, nb_definitions: int, dataset_id: str | None) -> None:
+def publish(
+    output_file: Path, nb_words: int, nb_definitions: int, dataset_id: str | None, defined: bool
+) -> None:
     api_key = os.getenv("DATAGOUV_API_KEY")
     if not api_key:
         raise typer.BadParameter("DATAGOUV_API_KEY is not set in .env")
@@ -109,7 +125,10 @@ def publish(output_file: Path, nb_words: int, nb_definitions: int, dataset_id: s
         "title": DATASET_TITLE,
         "description": DATASET_DESCRIPTION.format(
             nb_words=f"{nb_words:,}".replace(",", " "),
-            nb_definitions=f"{nb_definitions:,}".replace(",", " "),
+            definitions_intro=DEFINITIONS_INTRO[defined].format(
+                nb_definitions=f"{nb_definitions:,}".replace(",", " ")
+            ),
+            definition_column=DEFINITION_COLUMN[defined],
         ),
         "license": "fr-lo",
         "frequency": "irregular",
@@ -137,6 +156,7 @@ def main(
     dataset_id: str | None = typer.Option(
         None, help="Update this existing dataset instead of creating a new one"
     ),
+    defined: bool = typer.Option(False, help="Only publish the words with a definition"),
 ):
     """
     Publish the French generated words, with their generated definitions, on
@@ -145,9 +165,9 @@ def main(
     Reads the `generated_words` and `generated_definitions` tables, keeps
     only French words, leaves out personal data (IP addresses), ids and
     dates, writes one CSV file with one line per word, then publishes it as
-    a dataset.
+    a dataset. With --defined, only the words with a definition.
     """
-    rows = aiorun(fetch_rows())
+    rows = aiorun(fetch_rows(defined))
     write_file(rows, OUTPUT_FILE)
     nb_words = len(rows)
     nb_definitions = sum(1 for row in rows if row["definition"])
@@ -155,7 +175,7 @@ def main(
     if dry_run:
         return
     try:
-        publish(OUTPUT_FILE, nb_words, nb_definitions, dataset_id)
+        publish(OUTPUT_FILE, nb_words, nb_definitions, dataset_id, defined)
     except (DatagouvAPIError, PermissionError) as e:
         typer.secho(f"data.gouv.fr error: {e}", fg="red", bold=True)
         raise typer.Exit(1) from e
