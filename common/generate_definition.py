@@ -14,6 +14,8 @@ from models import GeneratedDefinition, GeneratedWord, Language, RealDefinition
 ALTER_TEXT = {"en": alter_text_en, "fr": alter_text_fr}
 # Share of the words of a real definition replaced with generated words
 DEFINITION_PERCENTAGES = {"en": 0.5, "fr": 0.6}
+# Words generated at most to get one with a definition, when one is required
+DEFINED_ATTEMPTS = 30
 # Languages with gendered nouns and adjectives
 GENDERED_LANGUAGES = ["fr"]
 
@@ -150,13 +152,26 @@ async def get_random_real_definition(
     return real_definition
 
 
-async def generate_word_with_definition(lang: str, ip: str, definition: bool = True) -> dict | None:
+async def generate_word_with_definition(
+    lang: str, ip: str, definition: bool = True, defined: bool = False
+) -> dict | None:
     """
     Generate a word and save it in DB, with a definition if asked and if its form can get
     one. Returns the API response for the word, with its definition or None, or None if no
     word could be generated. A failed definition is reported to Sentry, and the word is
     still saved and returned.
+    With defined, generate words until one gets a definition, and return None if none
+    does in DEFINED_ATTEMPTS attempts. The other words are saved without definition.
     """
+    for _ in range(DEFINED_ATTEMPTS if defined else 1):
+        response = await _generate_word_with_definition(lang, ip, definition or defined)
+        if response and (response["definition"] or not defined):
+            return response
+    return None
+
+
+async def _generate_word_with_definition(lang: str, ip: str, definition: bool) -> dict | None:
+    """Generate one word and save it in DB, with a definition if asked and possible."""
     generated_word = await generate_word_and_save(lang=lang, ip=ip)
     if not generated_word:
         return None

@@ -29,19 +29,21 @@ All endpoints use the `GET` method.
 - `/docs` and `/redoc`:
   Display the documentation of the API, with the available endpoints and parameters, and a testing interface. They require the `API_USERNAME` and `API_PASSWORD` credentials (HTTP Basic).
 
+The three `word` endpoints return words in the same format: the word (`string`), its classes (`type`, `number`, `tense`, and in French `gender` and `conjug`) and a fake definition (`definition`), or `null` if it has none. Their parameter `defined` (`false` by default) restricts them to the words with a definition.
+
 - `/{lang}/word/generate`:
-  Generate a new word that doesn't exist. In English and French, store it in the DB, with a fake definition (`definition`) when its form can get one (singular noun, adjective, infinitive verb or adverb), else `definition` is `null`.
-  Available `lang`: `en`, `fr`, `it`, `es`
+  Generate a new word that doesn't exist. In English and French, store it in the DB, with a definition when its form can get one (singular noun, adjective, infinitive verb or adverb). With `defined=true`, generate words until one gets a definition.
+  Available `lang`: `en`, `fr`, `it`, `es` (only the word in Italian and Spanish, without `defined`)
 
 - `/{lang}/word/get`:
-  Get a random word that doesn't exist from the DB of generated words.
+  Get a random word from the DB of generated words, with one of its definitions.
   Available `lang`: `en`, `fr`
 
-- `/{lang}/definition/list`:
-  Get a list of random fake definitions from the DB of generated definitions, with their word, type and gender.
+- `/{lang}/word/list`:
+  Get a list of distinct random words from the DB of generated words, each one with one of its definitions.
   Available `lang`: `en`, `fr`
   Other parameters:
-    - `count`: number of definitions, 20 by default, at most 50
+    - `count`: number of words, 20 by default, at most 50
 
 - `/{lang}/alter`:
   Alter a text with random non existing words.
@@ -55,7 +57,7 @@ All endpoints use the `GET` method.
 
 ## Frontend
 
-`frontend/index.html` is a static page that shows random generated words with their definitions, sorted by letter. It calls `/api/{lang}/definition/list`, so it must be served on the same domain as the API. With nginx, next to the `/api` location:
+`frontend/index.html` is a static page that shows random generated words with their definitions, sorted by letter. It calls `/api/{lang}/word/list?defined=true`, so it must be served on the same domain as the API. With nginx, next to the `/api` location:
 
 ```nginx
 location / {

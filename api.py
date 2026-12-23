@@ -4,7 +4,7 @@ from pathlib import Path
 
 import sentry_sdk
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
@@ -14,15 +14,13 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from tortoise.contrib.fastapi import register_tortoise
-from tortoise.contrib.postgres.functions import Random
 
 from common import authenticate, generate_word
 from common.db import get_database_url
 from common.generate_definition import generate_word_with_definition
-from common.generate_word import word_response
+from common.random_word import get_random_words
 from en import alter_text_en
 from fr import alter_text_fr
-from models import GeneratedDefinition, GeneratedWord, Language
 
 load_dotenv()
 
@@ -44,7 +42,9 @@ ALLOW_ORIGINS = os.getenv("ALLOW_ORIGINS", "http://localhost").split(",")
 ROOT_PATH = "/api"
 # Longer texts take spaCy too long and block the worker
 ALTER_TEXT_MAX_LENGTH = 2000
-DEFINITION_LIST_MAX_COUNT = 50
+WORD_LIST_MAX_COUNT = 50
+# The `defined` parameter of the word endpoints
+DEFINED_QUERY = Query(default=False, description="Only the words with a definition")
 
 if ENVIRONMENT not in ["local", "test"]:
     sentry_sdk.init(
@@ -96,17 +96,21 @@ app.add_middleware(
 
 @app.get("/{lang}/word/generate", tags=["word"])
 @limiter.limit("20/minute")
-async def generate_new_word(request: Request, lang: str) -> dict[str, str | None]:
+async def generate_new_word(
+    request: Request, lang: str, defined: bool = DEFINED_QUERY
+) -> dict[str, str | None]:
     """
     Generate a random word. In English and French, save it in DB, with a definition when
     its form can get one.
     """
     if lang not in ["en", "fr", "it", "es"]:
         raise HTTPException(status_code=400, detail="Language not supported.")
+    if defined and lang not in ["en", "fr"]:
+        raise HTTPException(status_code=400, detail="No definitions in this language.")
     ip: str = request.client.host if request.client else "localhost"
     response: dict[str, str | None] | None
     if lang in ["en", "fr"]:
-        response = await generate_word_with_definition(lang=lang, ip=ip)
+        response = await generate_word_with_definition(lang=lang, ip=ip, defined=defined)
     else:
         string = await generate_word(lang=lang)
         response = {"string": string} if string else None
@@ -117,61 +121,36 @@ async def generate_new_word(request: Request, lang: str) -> dict[str, str | None
 
 @app.get("/{lang}/word/get", tags=["word"])
 @limiter.limit("20/minute")
-async def get_random_word_from_db(request: Request, lang: str) -> dict[str, str | None] | None:
+async def get_random_word_from_db(
+    request: Request, lang: str, defined: bool = DEFINED_QUERY
+) -> dict[str, str | None]:
     """
-    Get a random generated word from DB.
+    Get a random generated word from DB, with one of its definitions, picked at random,
+    or None if it has none.
     """
     if lang not in ["en", "fr"]:
         raise HTTPException(status_code=400, detail="Language not supported.")
-
-    # Get language ID
-    language = await Language.get(code=lang)
-
-    word = (
-        await GeneratedWord.filter(language=language)
-        .annotate(order=Random())
-        .order_by("order")
-        .limit(1)
-    )
-
-    if not word:
+    words = await get_random_words(lang=lang, count=1, defined=defined)
+    if not words:
         raise HTTPException(status_code=404, detail="No words found.")
+    return words[0]
 
-    return word_response(word[0], lang)
 
-
-@app.get("/{lang}/definition/list", tags=["definition"])
+@app.get("/{lang}/word/list", tags=["word"])
 @limiter.limit("20/minute")
-async def list_random_definitions_from_db(
+async def list_random_words_from_db(
     request: Request,
     lang: str,
-    count: int = Query(default=20, ge=1, le=DEFINITION_LIST_MAX_COUNT),
+    count: int = Query(default=20, ge=1, le=WORD_LIST_MAX_COUNT),
+    defined: bool = DEFINED_QUERY,
 ) -> list[dict[str, str | None]]:
     """
-    Get a list of random generated definitions from DB, with their word.
+    Get a list of distinct random generated words from DB, each one with one of its
+    definitions, picked at random, or None if it has none.
     """
     if lang not in ["en", "fr"]:
         raise HTTPException(status_code=400, detail="Language not supported.")
-
-    language = await Language.get(code=lang)
-
-    definitions = (
-        await GeneratedDefinition.filter(generated_word__language=language)
-        .annotate(order=Random())
-        .order_by("order")
-        .limit(count)
-        .prefetch_related("generated_word")
-    )
-
-    return [
-        {
-            "string": definition.generated_word.string,
-            "type": definition.generated_word.type,
-            "gender": definition.generated_word.gender,
-            "definition": definition.text,
-        }
-        for definition in definitions
-    ]
+    return await get_random_words(lang=lang, count=count, defined=defined)
 
 
 @app.get("/{lang}/alter", tags=["alter"])

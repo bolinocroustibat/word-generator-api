@@ -149,7 +149,7 @@
       more.disabled = true;
       showStatus(texts.loading);
       try {
-        const response = await fetch(`${API}/${lang}/definition/list?count=${COUNT}`);
+        const response = await fetch(`${API}/${lang}/word/list?count=${COUNT}&defined=true`);
         if (response.status === 429) return showStatus(texts.tooFast);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const items = await response.json();
