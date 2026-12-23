@@ -89,7 +89,7 @@ jobs:
               git fetch
               git reset --hard origin/main
             else
-              git clone https://github.com/bolinocroustibat/word-generator.git .
+              git clone git@github.com:bolinocroustibat/word-generator.git .
             fi
 
             # Login to GitHub Container Registry
