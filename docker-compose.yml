@@ -24,7 +24,7 @@ services:
 
   api:
     container_name: word-generator-api
-    image: ghcr.io/bolinocroustibat/word-generator-api:${TAG:-latest}
+    image: ghcr.io/bolinocroustibat/word-generator:${TAG:-latest}
     build: .
     depends_on:
       db:
@@ -68,7 +68,7 @@ services:
 
   cron:
     container_name: word-generator-cron
-    image: ghcr.io/bolinocroustibat/word-generator-api:${TAG:-latest}
+    image: ghcr.io/bolinocroustibat/word-generator:${TAG:-latest}
     build: .
     depends_on:
       db:
@@ -102,3 +102,7 @@ services:
 
 volumes:
   postgres_data:
+    # Fixed name, independent of the directory and the Compose project name: it keeps the
+    # name the production volume got before the repository was renamed.
+    # Changing it starts the database on a new empty volume: copy the data first.
+    name: word-generator-api_postgres_data
