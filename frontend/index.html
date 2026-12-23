@@ -126,7 +126,15 @@
           entry.append(element("span", "word", item.string));
           const label = typeLabel(item);
           if (label) entry.append(" ", element("span", "type", label));
-          entry.append(" ", item.definition);
+          const definitions = item.definitions;
+          if (definitions.length === 1) {
+            entry.append(" ", definitions[0]);
+          } else {
+            // Several senses, numbered as in a dictionary
+            definitions.forEach((definition, i) => {
+              entry.append(" ", element("span", "sense", `${i + 1}.`), " ", definition);
+            });
+          }
           section.append(entry);
         }
         sections.push(section);

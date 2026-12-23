@@ -166,6 +166,7 @@ h2::after {
 }
 .word { font-size: 20px; font-weight: 700; }
 .type { font-style: italic; color: var(--accent); }
+.sense { font-weight: 700; }
 .status {
   text-align: center;
   font-style: italic;

@@ -29,18 +29,18 @@ All endpoints use the `GET` method.
 - `/docs` and `/redoc`:
   Display the documentation of the API, with the available endpoints and parameters, and a testing interface. They require the `API_USERNAME` and `API_PASSWORD` credentials (HTTP Basic).
 
-The three `word` endpoints return words in the same format: the word (`string`), its classes (`type`, `number`, `tense`, and in French `gender` and `conjug`) and a fake definition (`definition`), or `null` if it has none. Their parameter `defined` (`false` by default) restricts them to the words with a definition.
+The three `word` endpoints return words in the same format: the word (`string`), its classes (`type`, `number`, `tense`, and in French `gender` and `conjug`) and its fake definitions (`definitions`), a list from the oldest to the most recent, empty if it has none. Their parameter `defined` (`false` by default) restricts them to the words with a definition.
 
 - `/{lang}/word/generate`:
-  Generate a new word that doesn't exist. In English and French, store it in the DB, with a definition when its form can get one (singular noun, adjective, infinitive verb or adverb). With `defined=true`, generate words until one gets a definition.
+  Generate a new word that doesn't exist. In English and French, store it in the DB, with definitions when its form can get some (singular noun, adjective, infinitive verb or adverb): one or more, see [Several definitions per word](#several-definitions-per-word). With `defined=true`, generate words until one gets a definition.
   Available `lang`: `en`, `fr`, `it`, `es` (only the word in Italian and Spanish, without `defined`)
 
 - `/{lang}/word/get`:
-  Get a random word from the DB of generated words, with one of its definitions.
+  Get a random word from the DB of generated words, with its definitions.
   Available `lang`: `en`, `fr`
 
 - `/{lang}/word/list`:
-  Get a list of distinct random words from the DB of generated words, each one with one of its definitions.
+  Get a list of distinct random words from the DB of generated words, each one with its definitions.
   Available `lang`: `en`, `fr`
   Other parameters:
     - `count`: number of words, 20 by default, at most 50
@@ -189,11 +189,11 @@ uv run ruff check --fix && uv run ruff format
 ## Commands
 
   - `build_proba_file.py` + language + optional `--chars-nb` (1 or 2, 2 by default): Create the probability file for the Markov chain. The word generation uses the 2-character files
-  - `generate_words.py` + language + optional `--number`, `--no-definitions`, `--defined`: Generate a batch of words (500 by default) and save them in DB, with a definition for each word whose form can get one, unless `--no-definitions` is given. With `--defined`, generate until each of the `--number` words gets a definition
-  - `generate_missing_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
+  - `generate_words.py` + language + optional `--number`, `--no-definitions`, `--defined`: Generate a batch of words (500 by default) and save them in DB, with definitions for each word whose form can get some, unless `--no-definitions` is given. With `--defined`, generate until each of the `--number` words gets a definition
+  - `generate_missing_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words that have fewer than their target number of definitions, the words without any first, and save them in DB. With `--dry-run`, only count the missing definitions (see below)
   - `classify_generated_words.py` + language + optional `--dry-run`: Classify the generated words in DB again (type, gender, number, tense, conjugation), and save only the words whose classes change
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
-  - `import_wiktionary.py` + language + path to the dump + optional: `--dry-run`: Replace the real word definitions of a language in DB with the ones from a Wiktionary dump (see below)
+  - `import_wiktionary.py` + language + path to the dump + optional `--dry-run`, `--senses`: Replace the real word definitions of a language in DB with the ones from a Wiktionary dump. With `--senses`, print instead the share of the real words with 1 to 5 or more senses by type (see below)
   - `publish_datagouv.py` + optional `--dry-run`, `--dataset-id`, `--defined`: Publish the French generated words and definitions on data.gouv.fr (see below)
   - `tweet.py` + language + optional: `--dry-run`: Generate a tweet and post it
 
@@ -228,10 +228,27 @@ curl -O https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.json
 uv run python -m commands.import_wiktionary en kaikki.org-dictionary-English.jsonl.gz
 ```
 
-To generate definitions in bulk, one for each generated word without a definition (until none is left):
+## Several definitions per word
+
+As in a real dictionary, a generated word can have several definitions, up to 5 (`MAX_DEFINITIONS`). Each word that can get definitions has a target number of them, drawn from the share of the real words of its type with 1, 2, 3, 4 and 5 or more senses in the Wiktionary (`SENSE_SHARES` in `common/generate_definition.py`), with a few more words with several senses (`MULTI_SENSE_BOOST`). The draw is seeded with the id of the word, so its target never changes.
+
+The shares come from the dumps:
 
 ```bash
+uv run python -m commands.import_wiktionary fr raw-wiktextract-data.jsonl.gz --senses
+```
+
+To generate the missing definitions in bulk, first for the words without any, then for the words below their target (until none is missing):
+
+```bash
+uv run python -m commands.generate_missing_definitions fr --dry-run
 uv run python -m commands.generate_missing_definitions fr --number 5000
+```
+
+The words that got more than 5 definitions before the limit keep their 5 oldest ones after this migration:
+
+```bash
+uv run python -m migrations.20261223_limit_definitions
 ```
 
 ## Synchronize the databases
@@ -250,7 +267,7 @@ Before replacing a database, the script saves it in `backups/` (ignored by git).
 
 ## Publish the French words on data.gouv.fr
 
-The command reads the French words and definitions from the database (no IP, id or date is published). Set `DATAGOUV_API_KEY` in `.env`, then:
+The command reads the French words and definitions from the database (no IP, id or date is published), one row per word, with its first definition. Set `DATAGOUV_API_KEY` in `.env`, then:
 
 ```bash
 # Only build export/mots-inventes-fr.csv

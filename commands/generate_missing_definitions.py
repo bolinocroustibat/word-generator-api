@@ -10,18 +10,20 @@ from common import prepare_db
 from common.generate_definition import (
     DEFINITION_PERCENTAGES,
     generate_definition,
-    pick_word_without_definition,
+    words_missing_definitions,
 )
 
 
 def generate_missing_definitions(
     lang: str,
-    number: int = typer.Option(500, help="Number of definitions to generate"),
+    number: int = typer.Option(500, help="Number of definitions to generate at most"),
+    dry_run: bool = typer.Option(False, help="Count the missing definitions, generate none"),
 ) -> None:
     """
-    Generate definitions and save them in DB, each one for an existing
-    generated word whose form can get one and that has no definition yet.
-    Stops when no such word is left.
+    Generate definitions and save them in DB, for the existing generated
+    words whose form can get some and that have fewer than their target
+    number of definitions: first the words without any. Stops when no
+    definition is missing.
     """
     if lang not in DEFINITION_PERCENTAGES:
         typer.secho(f"Invalid language: {lang}", fg="red")
@@ -30,18 +32,21 @@ def generate_missing_definitions(
     async def _main():
         await prepare_db()
 
+        missing = await words_missing_definitions(lang)
+        total = sum(n for _, n in missing)
+        typer.secho(f"{len(missing)} words miss {total} definitions.", fg="cyan")
+        if dry_run:
+            return
+        # One task per missing definition, the words without any first
+        tasks = [word for word, n in missing for _ in range(n)][:number]
+
         created = duplicates = failures = 0
-        left = True
         # The messages of the generation functions would break the progress bar
         with (
-            typer.progressbar(length=number, label="Generating definitions") as progress,
+            typer.progressbar(tasks, label="Generating definitions") as progress,
             Path(devnull).open("w") as quiet,
         ):
-            for _ in range(number):
-                generated_word = await pick_word_without_definition(lang)
-                if not generated_word:
-                    left = False
-                    break
+            for generated_word in progress:
                 try:
                     with redirect_stdout(quiet):
                         await generate_definition(
@@ -56,9 +61,8 @@ def generate_missing_definitions(
                 except ValueError as e:
                     failures += 1
                     typer.secho(str(e), fg="red", err=True)
-                progress.update(1)
-        if not left:
-            typer.secho("No generated word without definition left.", fg="yellow")
+        if len(tasks) == total:
+            typer.secho("No missing definition left.", fg="yellow")
 
         typer.secho(
             f"{created} definitions created, {duplicates} duplicates, {failures} failures.",

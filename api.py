@@ -43,6 +43,8 @@ ROOT_PATH = "/api"
 # Longer texts take spaCy too long and block the worker
 ALTER_TEXT_MAX_LENGTH = 2000
 WORD_LIST_MAX_COUNT = 50
+# A word, its form and its definitions, as strings, None or a list of strings
+WordResponse = dict[str, str | list[str] | None]
 # The `defined` parameter of the word endpoints
 DEFINED_QUERY = Query(default=False, description="Only the words with a definition")
 
@@ -98,17 +100,17 @@ app.add_middleware(
 @limiter.limit("20/minute")
 async def generate_new_word(
     request: Request, lang: str, defined: bool = DEFINED_QUERY
-) -> dict[str, str | None]:
+) -> WordResponse:
     """
-    Generate a random word. In English and French, save it in DB, with a definition when
-    its form can get one.
+    Generate a random word. In English and French, save it in DB, with definitions when
+    its form can get some: one or more, as many as the real words of its type often have.
     """
     if lang not in ["en", "fr", "it", "es"]:
         raise HTTPException(status_code=400, detail="Language not supported.")
     if defined and lang not in ["en", "fr"]:
         raise HTTPException(status_code=400, detail="No definitions in this language.")
     ip: str = request.client.host if request.client else "localhost"
-    response: dict[str, str | None] | None
+    response: WordResponse | None
     if lang in ["en", "fr"]:
         try:
             response = await generate_word_with_definition(lang=lang, ip=ip, defined=defined)
@@ -126,10 +128,10 @@ async def generate_new_word(
 @limiter.limit("20/minute")
 async def get_random_word_from_db(
     request: Request, lang: str, defined: bool = DEFINED_QUERY
-) -> dict[str, str | None]:
+) -> WordResponse:
     """
-    Get a random generated word from DB, with one of its definitions, picked at random,
-    or None if it has none.
+    Get a random generated word from DB, with its definitions, from the oldest to the most
+    recent, or an empty list if it has none.
     """
     if lang not in ["en", "fr"]:
         raise HTTPException(status_code=400, detail="Language not supported.")
@@ -146,10 +148,10 @@ async def list_random_words_from_db(
     lang: str,
     count: int = Query(default=20, ge=1, le=WORD_LIST_MAX_COUNT),
     defined: bool = DEFINED_QUERY,
-) -> list[dict[str, str | None]]:
+) -> list[WordResponse]:
     """
-    Get a list of distinct random generated words from DB, each one with one of its
-    definitions, picked at random, or None if it has none.
+    Get a list of distinct random generated words from DB, each one with its definitions,
+    from the oldest to the most recent, or an empty list if it has none.
     """
     if lang not in ["en", "fr"]:
         raise HTTPException(status_code=400, detail="Language not supported.")

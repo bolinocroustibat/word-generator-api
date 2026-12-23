@@ -78,11 +78,11 @@ async def fetch_rows(defined: bool = False) -> list[dict[str, str]]:
         words = await GeneratedWord.filter(language__code=LANGUAGE_CODE).values(
             "id", "string", "type", "gender", "number", "tense", "conjug"
         )
-        # Ordered by date, so the most recent definition of each word overwrites the others
+        # From the most recent, so the first definition of each word overwrites the others
         definitions: dict[int, str] = {
             d["generated_word_id"]: d["text"]
             for d in await GeneratedDefinition.filter(generated_word__language__code=LANGUAGE_CODE)
-            .order_by("date", "id")
+            .order_by("-date", "-id")
             .values("generated_word_id", "text")
         }
     finally:

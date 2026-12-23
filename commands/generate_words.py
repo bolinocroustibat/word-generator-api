@@ -60,8 +60,8 @@ def generate_words(
                 if not response:
                     failures += 1
                     typer.secho("Too many retries.", fg="red", err=True)
-                elif response["definition"]:
-                    definitions_created += 1
+                else:
+                    definitions_created += len(response["definitions"])
         words = await GeneratedWord.filter(language__code=lang).count() - words_before
         typer.secho(
             f"{words} words and {definitions_created} definitions created, {failures} failures.",
