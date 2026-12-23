@@ -16,10 +16,10 @@ from slowapi.util import get_remote_address
 from tortoise.contrib.fastapi import register_tortoise
 from tortoise.contrib.postgres.functions import Random
 
-from common import authenticate, generate_word_and_save
+from common import authenticate, generate_word
 from common.db import get_database_url
-from common.generate_definition import DEFINITION_PERCENTAGES
-from common.generate_definition import generate_definition as generate_definition_for
+from common.generate_definition import generate_word_with_definition
+from common.generate_word import word_response
 from en import alter_text_en
 from fr import alter_text_fr
 from models import GeneratedDefinition, GeneratedWord, Language
@@ -96,18 +96,23 @@ app.add_middleware(
 
 @app.get("/{lang}/word/generate", tags=["word"])
 @limiter.limit("20/minute")
-async def generate_word(request: Request, lang: str) -> dict[str, str | None] | None:
+async def generate_new_word(request: Request, lang: str) -> dict[str, str | None]:
     """
-    Generate a random word and save it in DB.
+    Generate a random word. In English and French, save it in DB, with a definition when
+    its form can get one.
     """
     if lang not in ["en", "fr", "it", "es"]:
         raise HTTPException(status_code=400, detail="Language not supported.")
     ip: str = request.client.host if request.client else "localhost"
-    response: dict | None = await generate_word_and_save(lang=lang, ip=ip)
-    if response:
-        return response
+    response: dict[str, str | None] | None
+    if lang in ["en", "fr"]:
+        response = await generate_word_with_definition(lang=lang, ip=ip)
     else:
+        string = await generate_word(lang=lang)
+        response = {"string": string} if string else None
+    if not response:
         raise HTTPException(status_code=500, detail="Too many retries.")
+    return response
 
 
 @app.get("/{lang}/word/get", tags=["word"])
@@ -132,34 +137,7 @@ async def get_random_word_from_db(request: Request, lang: str) -> dict[str, str 
     if not word:
         raise HTTPException(status_code=404, detail="No words found.")
 
-    if lang == "en":
-        return {
-            "string": word[0].string,
-            "type": word[0].type,
-            "number": word[0].number,
-            "tense": word[0].tense,
-        }
-    elif lang == "fr":
-        return {
-            "string": word[0].string,
-            "type": word[0].type,
-            "gender": word[0].gender,
-            "number": word[0].number,
-            "tense": word[0].tense,
-            "conjug": word[0].conjug,
-        }
-
-
-@app.get("/{lang}/definition/generate", tags=["definition"])
-@limiter.limit("3/minute")
-async def generate_definition(request: Request, lang: str) -> dict[str, str | None]:
-    """
-    Generate a random fake/altered dictionnary definition.
-    """
-    if lang not in DEFINITION_PERCENTAGES:
-        raise HTTPException(status_code=400, detail="Language not supported.")
-    ip: str = request.client.host if request.client else "localhost"
-    return await generate_definition_for(lang=lang, percentage=DEFINITION_PERCENTAGES[lang], ip=ip)
+    return word_response(word[0], lang)
 
 
 @app.get("/{lang}/definition/list", tags=["definition"])

@@ -17,52 +17,43 @@ MAX_LENGTH = 13
 ATTEMPTS = 11
 
 
-async def generate_word_and_save(lang: str, ip: str) -> dict | None:
-    already_generated = (
-        True  # assume it has already been generated so we enter the while loop at least once
-    )
-    retries = 0
+# The languages whose generated words are classified and saved in DB
+CLASSIFY = {"en": classify_en, "fr": classify_fr}
+# The classes of a generated word given in the API responses, for each language
+RESPONSE_FIELDS = {
+    "en": ["type", "number", "tense"],
+    "fr": ["type", "gender", "number", "tense", "conjug"],
+}
 
-    # Get language
+
+def word_response(word: GeneratedWord, lang: str) -> dict:
+    """The API response for a generated word: its string and classes."""
+    return {"string": word.string} | {
+        field: getattr(word, field) for field in RESPONSE_FIELDS[lang]
+    }
+
+
+async def generate_word_and_save(lang: str, ip: str) -> GeneratedWord | None:
+    """
+    Generate a word that was not generated yet, classify it and save it in DB. Returns
+    None if no such word is found.
+    """
     language = await Language.get(code=lang)
 
-    while already_generated and retries < 10:
+    for _ in range(10):
+        string = await generate_word(lang=lang, must_not_be_real=True)
+        if string is None:
+            return None
         try:
-            string = await generate_word(lang=lang, must_not_be_real=True)
-            if string is None:
-                return None
-            response: dict = {"string": string}
-            if lang == "en":
-                word_classes: dict = classify_en(word=string)
-                await GeneratedWord.create(
-                    string=string,
-                    language=language,
-                    type=word_classes["type"],
-                    number=word_classes["number"],
-                    tense=word_classes["tense"],
-                    date=datetime.now(UTC),
-                    ip=ip,
-                )
-                response.update(word_classes)
-            elif lang == "fr":
-                word_classes: dict = classify_fr(word=string)
-                await GeneratedWord.create(
-                    string=string,
-                    language=language,
-                    type=word_classes["type"],
-                    gender=word_classes["gender"],
-                    number=word_classes["number"],
-                    tense=word_classes["tense"],
-                    conjug=word_classes["conjug"],
-                    date=datetime.now(UTC),
-                    ip=ip,
-                )
-                response.update(word_classes)
-            return response
+            return await GeneratedWord.create(
+                string=string,
+                language=language,
+                **CLASSIFY[lang](word=string),
+                date=datetime.now(UTC),
+                ip=ip,
+            )
         except IntegrityError:
             print(f"Generated word '{string}' was already generated. Retrying...")
-            already_generated = True
-        retries += 1
     return None
 
 

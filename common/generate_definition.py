@@ -2,9 +2,11 @@
 
 from datetime import UTC, datetime
 
+import sentry_sdk
 from tortoise.contrib.postgres.functions import Random
 from tortoise.expressions import Q
 
+from common.generate_word import generate_word_and_save, word_response
 from en.alter_text import alter_text_en
 from fr.alter_text import alter_text_fr
 from models import GeneratedDefinition, GeneratedWord, Language, RealDefinition
@@ -146,3 +148,34 @@ async def get_random_real_definition(
             f" run `python -m commands.import_wiktionary {language.code}`"
         )
     return real_definition
+
+
+async def generate_word_with_definition(lang: str, ip: str, definition: bool = True) -> dict | None:
+    """
+    Generate a word and save it in DB, with a definition if asked and if its form can get
+    one. Returns the API response for the word, with its definition or None, or None if no
+    word could be generated. A failed definition is reported to Sentry, and the word is
+    still saved and returned.
+    """
+    generated_word = await generate_word_and_save(lang=lang, ip=ip)
+    if not generated_word:
+        return None
+    response = word_response(generated_word, lang) | {"definition": None}
+    if (
+        definition
+        and await GeneratedWord.filter(DEFINABLE_WORDS[lang], id=generated_word.id).exists()
+    ):
+        try:
+            generated = await generate_definition(
+                lang=lang,
+                percentage=DEFINITION_PERCENTAGES[lang],
+                ip=ip,
+                generated_word=generated_word,
+            )
+        except Exception as e:
+            # The word is saved anyway: report the error without failing
+            sentry_sdk.capture_exception(e)
+            print(f"No definition for '{generated_word.string}': {e!r}")
+        else:
+            response["definition"] = generated["definition"]
+    return response

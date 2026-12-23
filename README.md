@@ -30,15 +30,11 @@ All endpoints use the `GET` method.
   Display the documentation of the API, with the available endpoints and parameters, and a testing interface. They require the `API_USERNAME` and `API_PASSWORD` credentials (HTTP Basic).
 
 - `/{lang}/word/generate`:
-  Generate a new word that doesn't exist, and store it in the DB.
+  Generate a new word that doesn't exist. In English and French, store it in the DB, with a fake definition (`definition`) when its form can get one (singular noun, adjective, infinitive verb or adverb), else `definition` is `null`.
   Available `lang`: `en`, `fr`, `it`, `es`
 
 - `/{lang}/word/get`:
   Get a random word that doesn't exist from the DB of generated words.
-  Available `lang`: `en`, `fr`
-
-- `/{lang}/definition/generate`:
-  Generate a random fake/altered dictionary definition, and store it in the DB.
   Available `lang`: `en`, `fr`
 
 - `/{lang}/definition/list`:
@@ -183,8 +179,8 @@ uv run ruff check --fix && ruff format
 ## Commands
 
   - `build_proba_file.py` + language: Create the probability file for the Markov chain
-  - `generate_words.py` + language: Generate a batch of words (500 by default) and save them in DB
-  - `generate_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
+  - `generate_words.py` + language + optional `--number`, `--definitions`: Generate a batch of words (500 by default) and save them in DB, with their definitions if asked
+  - `generate_missing_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
   - `classify_generated_words.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
   - `import_real_words.py` + language: Import the real words from the TXT files of `{lang}/data/` into DB
@@ -207,7 +203,7 @@ python3 -m commands.build_proba_file en
 
 ## Import the real definitions
 
-The generated definitions (`/{lang}/definition/generate`) start from real word definitions stored in the `real_definitions` table. They come from the French and English Wiktionaries, as extracted by [wiktextract](https://github.com/tatuylonen/wiktextract) on [kaikki.org](https://kaikki.org/), under the CC BY-SA 4.0 licence.
+The generated definitions (`/{lang}/word/generate`) start from real word definitions stored in the `real_definitions` table. They come from the French and English Wiktionaries, as extracted by [wiktextract](https://github.com/tatuylonen/wiktextract) on [kaikki.org](https://kaikki.org/), under the CC BY-SA 4.0 licence.
 
 ```bash
 # Create the table, once
@@ -228,7 +224,7 @@ uv run python -m commands.import_wiktionary en kaikki.org-dictionary-English.jso
 To generate definitions in bulk, one for each generated word without a definition (until none is left):
 
 ```bash
-uv run python -m commands.generate_definitions fr --number 5000
+uv run python -m commands.generate_missing_definitions fr --number 5000
 ```
 
 ## Publish the French words on data.gouv.fr

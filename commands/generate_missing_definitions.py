@@ -11,11 +11,14 @@ from common.generate_definition import (
 )
 
 
-def generate_definitions(lang: str, number: int = 500) -> None:
+def generate_missing_definitions(
+    lang: str,
+    number: int = typer.Option(500, help="Number of definitions to generate"),
+) -> None:
     """
-    Generate definitions and save them in the DB, each one for an existing
-    generated word that has no definition yet. Stops when no such word is
-    left.
+    Generate definitions and save them in DB, each one for an existing
+    generated word whose form can get one and that has no definition yet.
+    Stops when no such word is left.
     """
     if lang not in DEFINITION_PERCENTAGES:
         typer.secho(f"Invalid language: {lang}", fg="red")
@@ -55,4 +58,4 @@ def generate_definitions(lang: str, number: int = 500) -> None:
 
 
 if __name__ == "__main__":
-    typer.run(generate_definitions)
+    typer.run(generate_missing_definitions)
