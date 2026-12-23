@@ -189,7 +189,7 @@ uv run ruff check --fix && uv run ruff format
 ## Commands
 
   - `build_proba_file.py` + language + optional `--chars-nb` (1 or 2, 2 by default): Create the probability file for the Markov chain. The word generation uses the 2-character files
-  - `generate_words.py` + language + optional `--number`, `--no-definitions`: Generate a batch of words (500 by default) and save them in DB, with a definition for each word whose form can get one, unless `--no-definitions` is given
+  - `generate_words.py` + language + optional `--number`, `--no-definitions`, `--defined`: Generate a batch of words (500 by default) and save them in DB, with a definition for each word whose form can get one, unless `--no-definitions` is given. With `--defined`, generate until each of the `--number` words gets a definition
   - `generate_missing_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
   - `classify_generated_words.py` + language + optional `--dry-run`: Classify the generated words in DB again (type, gender, number, tense, conjugation), and save only the words whose classes change
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
