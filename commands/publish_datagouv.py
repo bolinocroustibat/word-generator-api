@@ -16,27 +16,21 @@ load_dotenv()
 LANGUAGE_CODE = "fr"
 OUTPUT_FILE = Path(__file__).resolve().parent.parent / "export" / "mots-inventes-fr.csv"
 
-COLUMNS = ["mot", "categorie", "genre", "nombre", "temps", "personne", "definition"]
+COLUMNS = ["mot", "categorie", "genre", "definition"]
 CATEGORIES = {"noun": "nom", "verb": "verbe", "adjective": "adjectif", "adverb": "adverbe"}
-TENSES = {
-    "present": "present",
-    "future": "futur",
-    "past": "passe",
-    "past-participle": "participe-passe",
-    "infinitive": "infinitif",
-}
 
 DATASET_TITLE = "Mots inventés qui sonnent français, avec leurs définitions inventées"
 DATASET_DESCRIPTION = """\
 Ce jeu de données rassemble {nb_words} mots qui n'existent pas en français mais qui en ont \
-l'air, chacun avec une définition inventée elle aussi. Les mots respectent l'orthographe et les sonorités de la langue, \
-et leurs définitions ont la forme de celles d'un vrai dictionnaire.
+l'air, chacun avec une définition inventée elle aussi. Les mots respectent l'orthographe \
+et les sonorités de la langue, et leurs définitions ont la forme de celles d'un vrai \
+dictionnaire.
 
 Ils ont été générés automatiquement. Un modèle statistique apprend, à partir d'une liste de \
 vrais mots français, quelles suites de lettres sont probables, puis produit de nouveaux mots \
 lettre par lettre. Les mots qui existent déjà sont écartés. Chaque mot est ensuite classé \
-(nom, verbe, adjectif, adverbe) et, selon les cas, reçoit un genre, un nombre, un temps et \
-une personne.
+(nom, verbe, adjectif, adverbe) et, pour les noms et adjectifs, reçoit un genre. Comme \
+dans un dictionnaire, les noms et adjectifs sont au singulier et les verbes à l'infinitif.
 
 Chaque définition part de la vraie définition d'un mot de même catégorie, dont une partie \
 des mots est remplacée par des mots inventés. Le résultat a la syntaxe d'une vraie \
@@ -49,10 +43,6 @@ définition, mais un sens absurde.
 | `mot` | le mot inventé |
 | `categorie` | `nom`, `verbe`, `adjectif` ou `adverbe` |
 | `genre` | `m` (masculin) ou `f` (féminin), pour les noms et adjectifs |
-| `nombre` | `s` (singulier) ou `p` (pluriel), pour les noms et adjectifs |
-| `temps` | pour les verbes : `present`, `futur`, `passe`, `participe-passe` ou `infinitif` |
-| `personne` | pour les verbes conjugués : 1 à 6 (1re personne du singulier à 3e personne du \
-pluriel) |
 | `definition` | définition inventée |
 """
 
@@ -65,7 +55,7 @@ async def fetch_rows() -> list[dict[str, str]]:
     await prepare_db()
     try:
         words = await GeneratedWord.filter(language__code=LANGUAGE_CODE).values(
-            "id", "string", "type", "gender", "number", "tense", "conjug"
+            "id", "string", "type", "gender"
         )
         # From the most recent, so the first definition of each word overwrites the others
         definitions: dict[int, str] = {
@@ -82,9 +72,6 @@ async def fetch_rows() -> list[dict[str, str]]:
             "mot": word["string"],
             "categorie": CATEGORIES.get(word["type"], word["type"] or ""),
             "genre": word["gender"] or "",
-            "nombre": word["number"] or "",
-            "temps": TENSES.get(word["tense"], word["tense"] or ""),
-            "personne": word["conjug"] or "",
             "definition": definitions[word["id"]],
         }
         for word in words
