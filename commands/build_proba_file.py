@@ -8,12 +8,11 @@ import typer
 def build_1char_probabilities(
     alphabet: list[str], dictionary_filepath: Path, json_filepath: Path
 ) -> dict[str, dict[str, int]]:
-    # Initialize the nested dictionary structure
-    temp: dict[str, int] = {char: 0 for char in alphabet}
-    temp["last_letter"] = 0
-    probabilities: dict[str, dict[str, int]] = {"first_letter": temp}
-    for char in alphabet:
-        probabilities[char] = temp
+    # Initialize the nested dictionary structure, with one counter per key
+    probabilities: dict[str, dict[str, int]] = {
+        key: {char: 0 for char in alphabet} | {"last_letter": 0}
+        for key in ["first_letter", *alphabet]
+    }
 
     # Populate the dictionary with probabilities
     with dictionary_filepath.open("r", encoding="utf-8") as dictionary:
@@ -121,7 +120,7 @@ def build_chars_probability_file(lang: str, chars_nb: int = 2) -> None:
         with json_filepath.open("w", encoding="utf-8") as outfile:
             json.dump(probabilities, outfile, ensure_ascii=False)
 
-        typer.secho(f"File generated as {dictionary_filepath}.", fg="green")
+        typer.secho(f"File generated as {json_filepath.resolve()}.", fg="green")
 
     aiorun(_main())
 
