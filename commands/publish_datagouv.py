@@ -27,7 +27,6 @@ TENSES = {
 }
 
 DATASET_TITLE = "Mots inventés qui sonnent français, avec leurs définitions inventées"
-RESOURCE_TITLE = "Mots inventés qui sonnent français"
 DATASET_DESCRIPTION = """\
 Ce jeu de données rassemble {nb_words} mots qui n'existent pas en français mais qui en ont \
 l'air, chacun avec une définition inventée elle aussi. Les mots respectent l'orthographe et les sonorités de la langue, \
@@ -116,12 +115,17 @@ def publish(output_file: Path, nb_words: int, dataset_id: str | None) -> None:
         "frequency": "irregular",
         "tags": ["langue-francaise", "linguistique", "mots-inventes", "generation-de-texte"],
     }
-    resource_payload = {"title": RESOURCE_TITLE}
+    resource_payload = {"title": DATASET_TITLE}
 
     if dataset_id:
         dataset: Dataset = client.dataset(dataset_id)
         dataset.update(payload)
-        resources = [r for r in dataset.resources if getattr(r, "title", None) == RESOURCE_TITLE]
+        # The uploaded CSV file, whatever its title, so a new title replaces the old one
+        resources = [
+            r
+            for r in dataset.resources
+            if getattr(r, "filetype", None) == "file" and getattr(r, "format", None) == "csv"
+        ]
         if resources:
             resources[0].update(resource_payload, file_to_upload=str(output_file), timeout=120)
         else:
