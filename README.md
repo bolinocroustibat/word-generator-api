@@ -1,4 +1,4 @@
-# Word Generator API in Python
+# Word Generator API
 
 ## Main dependencies
 
@@ -9,10 +9,10 @@ Core requirement:
 - [uv](https://docs.astral.sh/uv/) (for Python dependency management)
 
 Main Python packages (managed by Docker):
-- Python 3.12
+- Python 3.11 to 3.14 (3.14 in Docker)
 - [FastAPI](https://fastapi.tiangolo.com/) <1.0.0
 - [Tortoise ORM](https://tortoise-orm.readthedocs.io/) >=0.19.3
-- [Gunicorn](https://gunicorn.org/) <21.0.0
+- [Gunicorn](https://gunicorn.org/) >=23.0.0
 - [uvicorn](https://www.uvicorn.org/) <1.0.0
 - [NLTK](https://www.nltk.org/) <4.0
 - [spaCy](https://spacy.io/) <4.0.0
@@ -121,8 +121,9 @@ uv run python -m spacy download fr_core_news_sm
 
 If any issue with the `fr_core_news_sm` model installing, one can install it manually with:
 ```bash
-wget https://github.com/explosion/spacy-models/releases/download/fr_core_news_sm-3.5.0/fr_core_news_sm-3.5.0-py3-none-any.whl -P ./assets
-unzip assets/fr_core_news_sm-3.5.0-py3-none-any.whl -d ./.venv/lib/python3.12/site-packages && chmod -R 777 ./.venv/lib/python3.12/site-packages/fr_core_news_sm
+SITE_PACKAGES=$(uv run python -c "import sysconfig; print(sysconfig.get_path('purelib'))")
+wget https://github.com/explosion/spacy-models/releases/download/fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl -P ./assets
+unzip assets/fr_core_news_sm-3.8.0-py3-none-any.whl -d "$SITE_PACKAGES" && chmod -R 777 "$SITE_PACKAGES/fr_core_news_sm"
 ```
 
 If any issue with pip in the venv for Spacy:
@@ -137,6 +138,13 @@ pip install spacy-lefff
 or, with uv:
 ```bash
 uv run pip install spacy-lefff
+```
+
+### Install English tagging data with NLTK
+
+For the English language, you need to download the NLTK data used to tag the definitions:
+```bash
+uv run python -m nltk.downloader averaged_perceptron_tagger_eng punkt_tab
 ```
 
 ### Run the API
@@ -157,10 +165,10 @@ The project uses a simple migration system in the `migrations` directory. To run
 
 ```bash
 # In Docker:
-docker compose exec api uv run python migrations/YYYYMMDD_migration_name.py
+docker compose exec api uv run python -m migrations.YYYYMMDD_migration_name
 
 # Locally:
-python migrations/YYYYMMDD_migration_name.py
+uv run python -m migrations.YYYYMMDD_migration_name
 ```
 
 ## Lint and format the code
@@ -173,13 +181,13 @@ Once this is done, code formatting and linting, as well as import sorting, will 
 
 Lint and format with:
 ```bash
-uv run ruff check --fix && ruff format
+uv run ruff check --fix && uv run ruff format
 ```
 
 ## Commands
 
-  - `build_proba_file.py` + language: Create the probability file for the Markov chain
-  - `generate_words.py` + language + optional `--number`, `--definitions`: Generate a batch of words (500 by default) and save them in DB, with their definitions if asked
+  - `build_proba_file.py` + language + optional `--chars-nb` (1 or 2, 2 by default): Create the probability file for the Markov chain. The word generation uses the 2-character files
+  - `generate_words.py` + language + optional `--number`, `--no-definitions`: Generate a batch of words (500 by default) and save them in DB, with a definition for each word whose form can get one, unless `--no-definitions` is given
   - `generate_missing_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
   - `classify_generated_words.py` + language + optional `--dry-run`: Classify the generated words in DB again (type, gender, number, tense, conjugation), and save only the words whose classes change
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
@@ -187,15 +195,15 @@ uv run ruff check --fix && ruff format
   - `publish_datagouv.py`: Publish the French generated words and definitions on data.gouv.fr (see below)
   - `tweet.py` + language + optional: `--dry-run`: Generate a tweet and post it
 
-Each command describes itself and its options with `--help`, for example `python -m commands.generate_words --help`.
+Each command describes itself and its options with `--help`, for example `uv run python -m commands.generate_words --help`.
 
 To run the commands, use for example:
 ```bash
 # In Docker:
-docker compose exec api python -m commands.build_proba_file en
+docker compose exec api uv run python -m commands.build_proba_file en
 
 # Locally:
-python3 -m commands.build_proba_file en
+uv run python -m commands.build_proba_file en
 ```
 
 ## Import the real definitions
