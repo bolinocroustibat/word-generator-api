@@ -186,7 +186,7 @@ uv run ruff check --fix && ruff format
   - `generate_words.py` + language: Generate a batch of words (500 by default) and save them in DB
   - `generate_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
   - `classify_generated_words.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
-  - `delete_real_generated_words.py` + language: Delete the generated words that are real words
+  - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
   - `import_real_words.py` + language: Import the real words from the TXT files of `{lang}/data/` into DB
   - `clean_real_words.py` + language: Clean the real words in DB
   - `delete_duplicate_real_words_fr.py`: Delete the duplicate French real words in DB
