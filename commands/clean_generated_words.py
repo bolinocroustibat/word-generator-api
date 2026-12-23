@@ -5,27 +5,17 @@ from tortoise import Tortoise
 
 from common.db import prepare_db
 from common.generate_word import MAX_LENGTH, MIN_LENGTH
+from common.real_word import real_word_condition
 from models import GeneratedWord, Language
 
 # The generated words that would not pass the checks of generate_word: out of the length
-# bounds, real words or real definitions whatever their case, and in English regular
-# plurals of real nouns.
-# Joins, as `IN (subquery)` on the real definitions is too large to be hashed.
-UNACCEPTABLE_WORDS = """
-WITH real AS (
-    SELECT lower(string) AS string FROM real_words WHERE language_id = $1
-    UNION
-    SELECT lower(string) FROM real_definitions WHERE language_id = $1
-    UNION
-    SELECT lower(string) || 's' FROM real_words
-    WHERE $4 AND language_id = $1 AND type = 'noun' AND number = 's'
-)
+# bounds, or real words whatever their case, accents and ligatures (see real_word_condition).
+UNACCEPTABLE_WORDS = f"""
 SELECT w.id, w.string,
        (SELECT COUNT(*) FROM generated_definitions d WHERE d.generated_word_id = w.id) AS definitions
 FROM generated_words w
-LEFT JOIN real ON real.string = lower(w.string)
 WHERE w.language_id = $1
-  AND (length(w.string) NOT BETWEEN $2 AND $3 OR real.string IS NOT NULL)
+  AND (length(w.string) NOT BETWEEN $3 AND $4 OR {real_word_condition("w.string")})
 ORDER BY w.string
 """
 
@@ -35,8 +25,9 @@ def clean_generated_words(
     dry_run: bool = typer.Option(False, help="List the words to delete, delete nothing"),
 ) -> None:
     """
-    Delete the generated words that are real words or out of the length
-    bounds, with their definitions.
+    Delete the generated words that are real words, whatever their case,
+    accents and ligatures, or out of the length bounds, with their
+    definitions. Needs the migration 20261223_normalize_words.
     """
     if lang not in ["en", "fr"]:
         typer.secho(f"Invalid language: {lang}", fg="red")
@@ -47,7 +38,7 @@ def clean_generated_words(
 
         language = await Language.get(code=lang)
         words = await Tortoise.get_connection("default").execute_query_dict(
-            UNACCEPTABLE_WORDS, [language.id, MIN_LENGTH, MAX_LENGTH, lang == "en"]
+            UNACCEPTABLE_WORDS, [language.id, lang == "en", MIN_LENGTH, MAX_LENGTH]
         )
         for word in words:
             typer.secho(f'"{word["string"]}" ({word["definitions"]} definitions)', fg="cyan")
