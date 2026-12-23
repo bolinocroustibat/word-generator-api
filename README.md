@@ -181,7 +181,7 @@ uv run ruff check --fix && ruff format
   - `build_proba_file.py` + language: Create the probability file for the Markov chain
   - `generate_words.py` + language + optional `--number`, `--definitions`: Generate a batch of words (500 by default) and save them in DB, with their definitions if asked
   - `generate_missing_definitions.py` + language + optional `--number`: Generate a batch of definitions (500 by default) for the generated words without definition, and save them in DB (see below)
-  - `classify_generated_words.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
+  - `classify_generated_words.py` + language + optional `--dry-run`: Classify the generated words in DB again (type, gender, number, tense, conjugation), and save only the words whose classes change
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
   - `import_wiktionary.py` + language + path to the dump + optional: `--dry-run`: Replace the real word definitions of a language in DB with the ones from a Wiktionary dump (see below)
   - `publish_datagouv.py`: Publish the French generated words and definitions on data.gouv.fr (see below)
