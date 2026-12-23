@@ -63,7 +63,7 @@ The three `word` endpoints return words in the same format: the word (`string`),
 
 ```nginx
 location / {
-    root /home/www/word-generator-api/frontend;
+    root /home/www/word-generator/frontend;
     try_files $uri /index.html;
 }
 ```

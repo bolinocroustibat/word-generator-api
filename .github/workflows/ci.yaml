@@ -81,8 +81,8 @@ jobs:
             set -e  # Exit on any error
 
             # Ensure directory exists
-            mkdir -p /home/www/word-generator-api
-            cd /home/www/word-generator-api
+            mkdir -p /home/www/word-generator
+            cd /home/www/word-generator
 
             # Clone or update the repository for configuration files
             if [ -d .git ]; then
