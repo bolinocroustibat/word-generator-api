@@ -1,5 +1,6 @@
 """Generate fake definitions by altering real ones from the `real_definitions` table."""
 
+import sys
 from datetime import UTC, datetime
 
 import sentry_sdk
@@ -190,7 +191,7 @@ async def _generate_word_with_definition(lang: str, ip: str, definition: bool) -
         except Exception as e:
             # The word is saved anyway: report the error without failing
             sentry_sdk.capture_exception(e)
-            print(f"No definition for '{generated_word.string}': {e!r}")
+            print(f"No definition for '{generated_word.string}': {e!r}", file=sys.stderr)
         else:
             response["definition"] = generated["definition"]
     return response

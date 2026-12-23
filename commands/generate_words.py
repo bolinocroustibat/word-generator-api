@@ -1,4 +1,7 @@
 from asyncio import run as aiorun
+from contextlib import redirect_stdout
+from os import devnull
+from pathlib import Path
 
 import typer
 
@@ -35,17 +38,22 @@ def generate_words(
 
         words_before = await GeneratedWord.filter(language__code=lang).count()
         definitions_created = failures = 0
-        for _ in range(number):
-            response = await generate_word_with_definition(
-                lang=lang, ip="localhost", definition=definitions, defined=defined
-            )
-            if not response:
-                failures += 1
-                typer.secho("Too many retries.", fg="red")
-                continue
-            if response["definition"]:
-                definitions_created += 1
-            typer.secho(f"'{response['string']}' saved to the DB.", fg="cyan")
+        # The messages of the generation functions would break the progress bar
+        with (
+            typer.progressbar(length=number, label="Generating words") as progress,
+            Path(devnull).open("w") as quiet,
+        ):
+            for _ in range(number):
+                with redirect_stdout(quiet):
+                    response = await generate_word_with_definition(
+                        lang=lang, ip="localhost", definition=definitions, defined=defined
+                    )
+                progress.update(1)
+                if not response:
+                    failures += 1
+                    typer.secho("Too many retries.", fg="red", err=True)
+                elif response["definition"]:
+                    definitions_created += 1
         words = await GeneratedWord.filter(language__code=lang).count() - words_before
         typer.secho(
             f"{words} words and {definitions_created} definitions created, {failures} failures.",
