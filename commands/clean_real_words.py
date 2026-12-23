@@ -8,6 +8,11 @@ from models import Language, RealWord
 
 
 def clean(lang: str) -> None:
+    """
+    Fix the real words of a language in DB that contain ".ADV": remove it
+    and make them adverbs. When this creates a duplicate, the complex word
+    is deleted.
+    """
     if lang not in ["en", "fr"]:
         typer.secho(f"Invalid language: {lang}", fg="red")
         raise typer.Abort()

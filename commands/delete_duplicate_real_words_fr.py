@@ -8,6 +8,12 @@ from models import Language, RealWord
 
 
 def delete_duplicate_real_words_fr() -> None:
+    """
+    Delete the duplicate French real words in DB, with the same string and
+    type. Keeps the non-complex one, or else the oldest one, without a
+    gender if theirs differ.
+    """
+
     async def _main():
         await prepare_db()
 

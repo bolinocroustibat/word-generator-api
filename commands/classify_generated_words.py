@@ -10,6 +10,10 @@ from models import GeneratedWord, Language
 
 
 def classify(lang: str) -> None:
+    """
+    Classify the generated words of a language in DB: type, gender, number,
+    tense and conjugation.
+    """
     if lang not in ["en", "fr"]:
         raise typer.Abort(f"Invalid language: {lang}")
 

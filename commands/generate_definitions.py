@@ -13,8 +13,9 @@ from common.generate_definition import (
 
 def generate_definitions(lang: str, number: int = 500) -> None:
     """
-    Generate definitions and save them in the DB, each one for an existing generated word
-    that has no definition yet. Stops when no such word is left.
+    Generate definitions and save them in the DB, each one for an existing
+    generated word that has no definition yet. Stops when no such word is
+    left.
     """
     if lang not in DEFINITION_PERCENTAGES:
         typer.secho(f"Invalid language: {lang}", fg="red")

@@ -1,10 +1,3 @@
-"""Publish the French generated words, with their generated definitions, on data.gouv.fr.
-
-Reads the `generated_words` and `generated_definitions` tables, keeps only French words,
-leaves out personal data (IP addresses), ids and dates, writes one CSV file with one line
-per word, then publishes it as a dataset.
-"""
-
 import csv
 import os
 from asyncio import run as aiorun
@@ -145,6 +138,15 @@ def main(
         None, help="Update this existing dataset instead of creating a new one"
     ),
 ):
+    """
+    Publish the French generated words, with their generated definitions, on
+    data.gouv.fr.
+
+    Reads the `generated_words` and `generated_definitions` tables, keeps
+    only French words, leaves out personal data (IP addresses), ids and
+    dates, writes one CSV file with one line per word, then publishes it as
+    a dataset.
+    """
     rows = aiorun(fetch_rows())
     write_file(rows, OUTPUT_FILE)
     nb_words = len(rows)

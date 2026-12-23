@@ -10,6 +10,10 @@ from models import Language, RealWord
 
 
 def import_real_words(lang: str, classify=True) -> None:
+    """
+    Import the real words of a language from the TXT files of `{lang}/data/`
+    into DB, and classify them unless --no-classify is given.
+    """
     if lang not in ["en", "fr"]:
         raise typer.Abort(f"Invalid language: {lang}")
 

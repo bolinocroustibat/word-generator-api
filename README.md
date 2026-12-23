@@ -188,11 +188,13 @@ uv run ruff check --fix && ruff format
   - `classify_generated_words.py` + language: Update the generated words in DB with their tense, conjugation, genre, number, etc.
   - `clean_generated_words.py` + language + optional `--dry-run`: Delete the generated words that are real words (in `real_words` or `real_definitions`) or out of the length bounds, with their definitions
   - `import_real_words.py` + language: Import the real words from the TXT files of `{lang}/data/` into DB
-  - `clean_real_words.py` + language: Clean the real words in DB
+  - `clean_real_words.py` + language: Fix the real words in DB that contain ".ADV"
   - `delete_duplicate_real_words_fr.py`: Delete the duplicate French real words in DB
   - `import_wiktionary.py` + language + path to the dump + optional: `--dry-run`: Replace the real word definitions of a language in DB with the ones from a Wiktionary dump (see below)
   - `publish_datagouv.py`: Publish the French generated words and definitions on data.gouv.fr (see below)
-  - `tweet.py` + language + optional: `--dry-run`
+  - `tweet.py` + language + optional: `--dry-run`: Generate a tweet and post it
+
+Each command describes itself and its options with `--help`, for example `python -m commands.generate_words --help`.
 
 To run the commands, use for example:
 ```bash

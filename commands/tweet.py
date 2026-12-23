@@ -85,8 +85,12 @@ async def _send_tweet(lang: str, dry_run: bool = False) -> None:
 
 def main(
     lang: str = typer.Argument(..., help="Language ('en' or 'fr')"),
-    dry_run: bool = typer.Option(False, help="Dry run"),
+    dry_run: bool = typer.Option(False, help="Print the tweet, post nothing"),
 ):
+    """
+    Generate a tweet in a language and post it, with a check-in on the
+    Sentry cron monitor.
+    """
     aiorun(_send_tweet(lang, dry_run))
 
 

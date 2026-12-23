@@ -84,6 +84,11 @@ def build_2char_probabilities(
 
 
 def build_chars_probability_file(lang: str, chars_nb: int = 2) -> None:
+    """
+    Build the character probability file of a language, used by the Markov
+    chain to generate words. chars_nb is the number of previous characters
+    each probability depends on (1 or 2).
+    """
     if lang not in ["en", "es", "fr", "it"]:
         typer.secho(f"Invalid language: {lang}", fg="red")
         raise typer.Abort()

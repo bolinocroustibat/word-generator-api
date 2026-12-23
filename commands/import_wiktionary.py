@@ -1,19 +1,3 @@
-"""Import word definitions from a Wiktionary dump into the `real_definitions` table.
-
-The dumps are the Wiktionary extracts made by wiktextract, available on kaikki.org:
-- French: https://kaikki.org/frwiktionary/rawdata.html (raw-wiktextract-data.jsonl.gz,
-  about 700 MB), from the French Wiktionary
-- English: https://kaikki.org/dictionary/English/ (kaikki.org-dictionary-English.jsonl.gz,
-  about 530 MB), from the English Wiktionary
-They are read line by line, without decompressing them to disk.
-
-For each noun, verb, adjective and adverb, keeps the first usable sense of the first entry.
-Leaves out proper nouns, compound words, inflected forms (plurals, feminines, participles...),
-senses that only refer to another word, and French nouns without a single gender.
-
-Wiktionary content is under the CC BY-SA 4.0 licence.
-"""
-
 import gzip
 import json
 import re
@@ -153,7 +137,27 @@ def import_wiktionary(
     dump: Path = typer.Argument(..., exists=True, dir_okay=False, help="Path to the dump"),
     dry_run: bool = typer.Option(False, help="Print counts and examples, save nothing"),
 ) -> None:
-    """Replace the definitions of a language in DB with the ones from a Wiktionary dump."""
+    """
+    Import word definitions from a Wiktionary dump into the
+    `real_definitions` table.
+
+    The dumps are the Wiktionary extracts made by wiktextract, available on
+    kaikki.org:
+    - French: https://kaikki.org/frwiktionary/rawdata.html
+      (raw-wiktextract-data.jsonl.gz, about 700 MB), from the French
+      Wiktionary
+    - English: https://kaikki.org/dictionary/English/
+      (kaikki.org-dictionary-English.jsonl.gz, about 530 MB), from the
+      English Wiktionary
+    They are read line by line, without decompressing them to disk.
+
+    For each noun, verb, adjective and adverb, keeps the first usable sense
+    of the first entry. Leaves out proper nouns, compound words, inflected
+    forms (plurals, feminines, participles...), senses that only refer to
+    another word, and French nouns without a single gender.
+
+    Wiktionary content is under the CC BY-SA 4.0 licence.
+    """
     if lang not in RULES:
         typer.secho(f"Invalid language: {lang}", fg="red")
         raise typer.Abort()
