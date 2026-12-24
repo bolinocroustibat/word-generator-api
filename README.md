@@ -1,26 +1,22 @@
 # Word Generator
 
-This project replaces the former PHP version, [word-generator-php](https://github.com/bolinocroustibat/word-generator-php).
+Generates random words that don't exist in the dictionary, but look and sound like real ones!
 
-## Main dependencies
+- in English
+- in French
+- in Spanish (because it's a language easy to make fun of)
+- in Italian
 
-Python API with a PostgreSQL database, using FastAPI framework.
+Python API built with [FastAPI](https://fastapi.tiangolo.com/) and a PostgreSQL database.
 
-Core requirement:
-- [Docker](https://www.docker.com/)
-- [uv](https://docs.astral.sh/uv/) (for Python dependency management)
+> [!NOTE]
+> This project replaces the former PHP version, [word-generator-php](https://github.com/bolinocroustibat/word-generator-php).
 
-Main Python packages (managed by Docker):
-- Python 3.11 to 3.14 (3.14 in Docker)
-- [FastAPI](https://fastapi.tiangolo.com/) <1.0.0
-- [Tortoise ORM](https://tortoise-orm.readthedocs.io/) >=0.19.3
-- [Gunicorn](https://gunicorn.org/) >=23.0.0
-- [uvicorn](https://www.uvicorn.org/) <1.0.0
-- [NLTK](https://www.nltk.org/) <4.0
-- [spaCy](https://spacy.io/) <4.0.0
-- [spacy-lefff](https://pypi.org/project/spacy-lefff/) >=0.5.1
+## Requirements
 
-For the complete list of dependencies and their versions, see `pyproject.toml`.
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose
+
+To run it without Docker, you need Python 3.11 to 3.14, [uv](https://docs.astral.sh/uv/) and a PostgreSQL database. Dependencies are listed in [`pyproject.toml`](pyproject.toml).
 
 ## Endpoints
 
