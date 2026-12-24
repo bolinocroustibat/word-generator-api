@@ -1,4 +1,4 @@
-# Word Generator API
+# Word Generator
 
 This project replaces the former PHP version, [word-generator-php](https://github.com/bolinocroustibat/word-generator-php).
 
